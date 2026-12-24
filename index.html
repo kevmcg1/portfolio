@@ -2061,194 +2061,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 @media(max-width:700px){#xmBar button{min-width:0;width:calc(50% - 5px)}#xmBar{max-width:340px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){#xmHero .l,#xmLights .b{animation:none}#xmIntro,[data-season="christmas"] #xmIntro{display:none}}
 </style>
-<script>/* Holiday scenes: one static SVG per theme, built from a few shared pieces (sky, glow, ridges with haze, trees, skyline, fireworks...).
-   Nothing animates, so it costs one paint. Colours are tuned per theme so every scene stays dark, quiet and lit from one source. */
-(function () {
-  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  var r1 = function (n) { return Math.round(n * 10) / 10; };
-  var W = 1200;
-  var uid = 0;
-
-  function ridge(base, amp, seed, c0, c1, id, top) {
-    var R = rng(seed), p1 = R() * 6, p2 = R() * 6, p3 = R() * 6, d = 'M0 ' + 900;
-    for (var x = 0; x <= W; x += 20) {
-      var y = base - amp * (0.5 * Math.sin(x * 0.0042 + p1) + 0.32 * Math.sin(x * 0.0113 + p2) + 0.18 * Math.sin(x * 0.027 + p3));
-      d += 'L' + x + ' ' + r1(y);
-    }
-    d += 'L' + W + ' 900Z';
-    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset="1" stop-color="' + c1 + '"/></linearGradient><path d="' + d + '" fill="url(#' + id + ')"/>';
-  }
-  function ridgeY(base, amp, seed, x) {
-    var R = rng(seed), p1 = R() * 6, p2 = R() * 6, p3 = R() * 6;
-    return base - amp * (0.5 * Math.sin(x * 0.0042 + p1) + 0.32 * Math.sin(x * 0.0113 + p2) + 0.18 * Math.sin(x * 0.027 + p3));
-  }
-  function pine(x, y, h, w, R) {
-    var T = 5, hw = [], yb = [], i, d;
-    for (i = 0; i < T; i++) { hw.push((w / 2) * (0.34 + 0.66 * (i + 1) / T) * (0.9 + R() * 0.2)); yb.push(y - h + h * 0.97 * Math.pow((i + 1) / T, 0.92)); }
-    d = 'M' + r1(x) + ' ' + r1(y - h);
-    for (i = 0; i < T; i++) d += 'L' + r1(x + hw[i]) + ' ' + r1(yb[i]) + 'L' + r1(x + hw[i] * 0.44) + ' ' + r1(yb[i]);
-    d += 'L' + r1(x + w * 0.05) + ' ' + r1(y + 2) + 'L' + r1(x - w * 0.05) + ' ' + r1(y + 2);
-    for (i = T - 1; i >= 0; i--) d += 'L' + r1(x - hw[i] * 0.44) + ' ' + r1(yb[i]) + 'L' + r1(x - hw[i]) + ' ' + r1(yb[i]);
-    return d + 'Z';
-  }
-  function forest(y0, amp, seed, n, hmin, hmax, col, x0, x1, ridgeSeed, ridgeAmp) {
-    var R = rng(seed), d = '', i, x, h, yy;
-    for (i = 0; i < n; i++) {
-      x = x0 + (x1 - x0) * (i + R() * 0.8) / n; h = hmin + R() * (hmax - hmin);
-      yy = ridgeAmp != null ? ridgeY(y0, ridgeAmp, ridgeSeed, x) + 3 : y0;
-      d += pine(x, yy, h, h * (0.36 + R() * 0.1), R);
-    }
-    return '<path d="' + d + '" fill="' + col + '"/>';
-  }
-  function roundTrees(y0, seed, n, rMin, rMax, cols, ridgeAmp, ridgeSeed) {
-    var R = rng(seed), out = '', i, x, r, yy, c;
-    for (i = 0; i < n; i++) {
-      x = 40 + (W - 80) * (i + R() * 0.7) / n; r = rMin + R() * (rMax - rMin); yy = ridgeY(y0, ridgeAmp, ridgeSeed, x) + 4; c = cols[(R() * cols.length) | 0];
-      out += '<rect x="' + r1(x - r * 0.07) + '" y="' + r1(yy - r * 0.9) + '" width="' + r1(r * 0.14) + '" height="' + r1(r * 0.9) + '" fill="' + cols[0] + '"/>' +
-        '<ellipse cx="' + r1(x) + '" cy="' + r1(yy - r * 1.35) + '" rx="' + r1(r * 0.78) + '" ry="' + r1(r * 0.7) + '" fill="' + c + '"/>' +
-        '<ellipse cx="' + r1(x - r * 0.34) + '" cy="' + r1(yy - r * 1.05) + '" rx="' + r1(r * 0.5) + '" ry="' + r1(r * 0.45) + '" fill="' + c + '"/>' +
-        '<ellipse cx="' + r1(x + r * 0.36) + '" cy="' + r1(yy - r * 1.08) + '" rx="' + r1(r * 0.48) + '" ry="' + r1(r * 0.44) + '" fill="' + c + '"/>';
-    }
-    return out;
-  }
-  function bare(x, y, len, ang, depth, R, segs) {
-    if (depth < 0 || len < 4) return;
-    var x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
-    (segs[depth] = segs[depth] || []).push('M' + r1(x) + ' ' + r1(y) + 'L' + r1(x2) + ' ' + r1(y2));
-    bare(x2, y2, len * (0.7 + R() * 0.08), ang - 0.45 - R() * 0.3, depth - 1, R, segs);
-    bare(x2, y2, len * (0.68 + R() * 0.08), ang + 0.4 + R() * 0.3, depth - 1, R, segs);
-    if (R() < 0.45) bare(x2, y2, len * 0.55, ang + (R() - 0.5) * 0.3, depth - 1, R, segs);
-  }
-  function bareTree(x, y, len, seed, col) {
-    var segs = {}, R = rng(seed), k, out = '';
-    bare(x, y, len, (R() - 0.5) * 0.12, 6, R, segs);
-    for (k in segs) out += '<path d="' + segs[k].join('') + '" stroke="' + col + '" stroke-width="' + r1(0.8 + k * 1.6) + '" stroke-linecap="round" fill="none"/>';
-    return out;
-  }
-  function skyline(y0, seed, c, wc, x0, x1, hmax, crane) {
-    var R = rng(seed), x = x0, d = '', win = '', w, h, i, j, k;
-    while (x < x1) {
-      w = 26 + R() * 46; h = 40 + R() * hmax * (0.35 + 0.65 * Math.sin(Math.PI * (x - x0) / (x1 - x0)));
-      d += 'M' + r1(x) + ' ' + y0 + 'V' + r1(y0 - h) + 'H' + r1(x + w) + 'V' + y0 + 'Z';
-      if (R() < 0.35) { d += 'M' + r1(x + w * 0.3) + ' ' + r1(y0 - h) + 'V' + r1(y0 - h - 12 - R() * 16) + 'H' + r1(x + w * 0.38) + 'V' + r1(y0 - h) + 'Z'; }
-      for (i = 0; i < 3; i++) for (j = 0; j < 5; j++) if (R() < 0.12 && h > 60) { k = x + 6 + i * (w - 12) / 3; win += 'M' + r1(k) + ' ' + r1(y0 - 10 - j * (h - 20) / 5) + 'h3v4h-3z'; }
-      x += w + 2 + R() * 6;
-    }
-    var out = '<path d="' + d + '" fill="' + c + '"/><path d="' + win + '" fill="' + wc + '" opacity=".75"/>';
-    if (crane) {
-      var cx = crane;
-      out += '<path d="M' + cx + ' ' + y0 + 'V' + (y0 - 190) + 'M' + (cx - 12) + ' ' + (y0 - 190) + 'H' + (cx + 120) + 'M' + (cx + 100) + ' ' + (y0 - 190) + 'V' + (y0 - 150) + 'M' + cx + ' ' + (y0 - 198) + 'L' + (cx + 60) + ' ' + (y0 - 190) + '" stroke="' + c + '" stroke-width="3" fill="none"/><path d="M' + (cx - 16) + ' ' + y0 + 'V' + (y0 - 190) + 'M' + (cx + 16) + ' ' + y0 + 'V' + (y0 - 190) + '" stroke="' + c + '" stroke-width="1.6" fill="none"/>';
-    }
-    return out;
-  }
-  function burst(cx, cy, r, col, seed, uidn) {
-    var R = rng(seed), n = 26, d = '', dots = '', i, a, rr, x1, y1, x2, y2;
-    for (i = 0; i < n; i++) {
-      a = i / n * 6.2832 + R() * 0.1; rr = r * (0.82 + R() * 0.28);
-      x1 = cx + Math.cos(a) * r * 0.3; y1 = cy + Math.sin(a) * r * 0.3; x2 = cx + Math.cos(a) * rr; y2 = cy + Math.sin(a) * rr + rr * 0.06;
-      d += 'M' + r1(x1) + ' ' + r1(y1) + 'L' + r1(x2) + ' ' + r1(y2);
-      dots += '<circle cx="' + r1(x2) + '" cy="' + r1(y2) + '" r="' + r1(1.2 + R() * 1.4) + '"/>';
-    }
-    return '<radialGradient id="fw' + uidn + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".32"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient><circle cx="' + cx + '" cy="' + cy + '" r="' + r * 1.4 + '" fill="url(#fw' + uidn + ')"/>' +
-      '<g stroke="' + col + '" stroke-width="1.3" stroke-linecap="round" opacity=".78"><path d="' + d + '"/></g><g fill="' + col + '" opacity=".9">' + dots + '</g>';
-  }
-  function glow(x, y, r, c, o, id) {
-    return '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + id + ')"/>';
-  }
-  function heart(x, y, s) { return 'M' + x + ' ' + (y + s * 0.9) + 'C' + (x - s * 1.6) + ' ' + (y - s * 0.2) + ' ' + (x - s * 0.7) + ' ' + (y - s * 1.2) + ' ' + x + ' ' + (y - s * 0.35) + 'C' + (x + s * 0.7) + ' ' + (y - s * 1.2) + ' ' + (x + s * 1.6) + ' ' + (y - s * 0.2) + ' ' + x + ' ' + (y + s * 0.9) + 'Z'; }
-  function flag(x, y, h, c) {
-    var t = y - h;
-    return '<path d="M' + x + ' ' + y + 'V' + (t - 6) + '" stroke="' + c + '" stroke-width="2.4" fill="none"/><circle cx="' + x + '" cy="' + (t - 8) + '" r="3" fill="' + c + '"/>' +
-      '<path d="M' + (x + 1) + ' ' + t + 'C' + (x + 30) + ' ' + (t - 9) + ' ' + (x + 54) + ' ' + (t + 9) + ' ' + (x + 90) + ' ' + t + 'V' + (t + 50) + 'C' + (x + 54) + ' ' + (t + 59) + ' ' + (x + 30) + ' ' + (t + 41) + ' ' + (x + 1) + ' ' + (t + 50) + 'Z" fill="' + c + '"/>';
-  }
-  function temple(x, y, w, h, c) {
-    var cols = 7, d = '', i, cw = w * 0.05, gap = (w * 0.84 - cw) / (cols - 1);
-    d += 'M' + (x - w / 2) + ' ' + (y - h * 0.62) + 'L' + x + ' ' + (y - h) + 'L' + (x + w / 2) + ' ' + (y - h * 0.62) + 'Z';
-    d += 'M' + (x - w / 2) + ' ' + (y - h * 0.6) + 'H' + (x + w / 2) + 'V' + (y - h * 0.52) + 'H' + (x - w / 2) + 'Z';
-    for (i = 0; i < cols; i++) d += 'M' + r1(x - w * 0.42 + i * gap) + ' ' + (y - h * 0.5) + 'h' + r1(cw) + 'V' + (y - h * 0.1) + 'h' + r1(-cw) + 'Z';
-    d += 'M' + (x - w * 0.5) + ' ' + (y - h * 0.08) + 'H' + (x + w * 0.5) + 'V' + (y - h * 0.04) + 'H' + (x + w * 0.52) + 'V' + y + 'H' + (x - w * 0.52) + 'V' + (y - h * 0.04) + 'H' + (x - w * 0.5) + 'Z';
-    return '<path d="' + d + '" fill="' + c + '"/>';
-  }
-  function cabin(x, y, s, c, win, id) {
-    return glow(x + 15 * s, y - 14 * s, 60 * s, win, 0.38, id) +
-      '<path d="M' + x + ' ' + y + 'V' + (y - 24 * s) + 'L' + (x + 21 * s) + ' ' + (y - 40 * s) + 'L' + (x + 44 * s) + ' ' + (y - 24 * s) + 'V' + y + 'Z M' + (x + 32 * s) + ' ' + (y - 32 * s) + 'V' + (y - 46 * s) + 'H' + (x + 38 * s) + 'V' + (y - 28 * s) + 'Z" fill="' + c + '"/>' +
-      '<rect x="' + (x + 8 * s) + '" y="' + (y - 18 * s) + '" width="' + 9 * s + '" height="' + 9 * s + '" fill="' + win + '"/>';
-  }
-  function stars(n, seed, ymax, o) {
-    var R = rng(seed), d = '', i;
-    for (i = 0; i < n; i++) d += '<circle cx="' + r1(R() * W) + '" cy="' + r1(R() * ymax) + '" r="' + r1(0.5 + R() * 0.9) + '" opacity="' + r1(0.2 + R() * o) + '"/>';
-    return '<g fill="#eef3ff">' + d + '</g>';
-  }
-  function clover(x, y, s, c) {
-    var d = '', k, a;
-    for (k = 0; k < 4; k++) { a = k * 1.5708 + 0.785; d += '<circle cx="' + r1(x + Math.cos(a) * s * 0.55) + '" cy="' + r1(y + Math.sin(a) * s * 0.55) + '" r="' + r1(s * 0.5) + '"/>'; }
-    return '<g fill="' + c + '">' + d + '<rect x="' + r1(x - s * 0.06) + '" y="' + r1(y) + '" width="' + r1(s * 0.12) + '" height="' + r1(s * 1.2) + '"/></g>';
-  }
-
-  var CFG = {
-    christmas: { H: 760, sky: ['#04080e', '#09141b', '#0f2428', '#1c3a3b'], stars: 80, moon: { x: 740, y: 170, r: 30, c: '#f3ecd4', g: '#bcd6ff' },
-      ridges: [[570, 44, 11, '#1d3743', '#14282f'], [626, 34, 12, '#12262d', '#0d1c23']],
-      forests: [[588, 44, 31, 60, 26, 62, '#16313b', 0, 1200, 11, 44], [640, 34, 32, 44, 56, 128, '#0c1b22', 0, 1200, 12, 34]],
-      cabin: { x: 905, y: 0, c: '#070f14', win: '#f6bf68', s: 1.5 }, near: '#050b0f', ground: [696, 10, 13, '#6f889d', '#22333f'], rim: '#d6e6f7' },
-    newyear: { H: 420, sky: ['#05040d', '#0b0920', '#17123a'], stars: 55, skyline: [380, 5, '#0a0818', '#ffd24a', 40, 1160, 150], fw: [[300, 120, 70, '#ffd24a'], [640, 90, 90, '#dfe6ff'], [930, 140, 60, '#ffd24a']], ground: [398, 4, 14, '#0e0b22', '#08061a'] },
-    mlk: { H: 420, sky: ['#0a1124', '#16264a', '#3a507e', '#d9a24e'], sun: { x: 610, y: 330, r: 46, c: '#ffe2a0', g: '#ffc062' }, ridges: [[352, 46, 3, '#2a3f63', '#1d2d4b'], [388, 30, 4, '#17243e', '#0f192e']] },
-    valentines: { H: 420, sky: ['#10050c', '#25091a', '#43112f', '#6b2046'], bokeh: ['#ff4f81', 40, 22], hearts: '#ff7aa5', ridges: [[360, 40, 5, '#3a1226', '#26091a'], [394, 24, 6, '#220a16', '#16060f']] },
-    presidents: { H: 420, sky: ['#060a1a', '#0f1a42', '#263668', '#586a9e'], stars: 40, ridges: [[372, 20, 7, '#17224a', '#0e1633']], temple: [600, 372, 400, 150, '#0b1230'], ground: [388, 3, 15, '#0a1028', '#060a1c'] },
-    stpatricks: { H: 420, sky: ['#030d08', '#0a2216', '#12402a', '#245c3a'], stars: 28, rainbow: [840, 392, 330], ridges: [[330, 40, 8, '#1a5133', '#10361f'], [366, 30, 9, '#0f3a22', '#0a2716'], [398, 20, 10, '#082a17', '#051b0f']], clovers: '#3ddc6a' },
-    easter: { H: 420, sky: ['#17122a', '#35275a', '#7a5f9c', '#f0b5c4'], sun: { x: 520, y: 340, r: 40, c: '#fff1d6', g: '#ffc9d8' }, ridges: [[344, 36, 13, '#4a3d7a', '#33295c'], [380, 28, 14, '#2f2859', '#211b42']], eggs: ['#ff9ad5', '#9be7c4', '#ffe28a', '#9ec5ff'] },
-    memorial: { H: 420, sky: ['#060a16', '#0e1736', '#213566', '#7c5a72'], stars: 38, ridges: [[350, 36, 15, '#18254c', '#101a38'], [386, 22, 16, '#0d1530', '#080e22']], flag: [880, 388, 250, '#070c1c'] },
-    juneteenth: { H: 420, sky: ['#120808', '#3a1214', '#8a2a20', '#e8a238'], sun: { x: 600, y: 336, r: 64, c: '#ffd36a', g: '#ff9a3c' }, rays: true, ridges: [[360, 34, 17, '#2a1a12', '#1b100b'], [392, 22, 18, '#10231a', '#0a1710']] },
-    july4: { H: 420, sky: ['#040714', '#091030', '#131b48'], stars: 60, fw: [[230, 130, 74, '#ff4d5e'], [520, 80, 96, '#f2f4fc'], [840, 130, 82, '#4d8dff'], [1040, 76, 54, '#ffd24a']], skyline: [372, 6, '#050818', '#ffd24a', 120, 1080, 90], ground: [384, 3, 19, '#0a1030', '#050818'] },
-    labor: { H: 420, sky: ['#0c0e14', '#1b2130', '#39384a', '#d98a3a'], sun: { x: 760, y: 350, r: 70, c: '#ffc46b', g: '#f29e1f' }, skyline: [380, 21, '#090b11', '#f2b04a', 30, 1170, 170, 140], ground: [398, 3, 22, '#0c0f16', '#07090e'] },
-    halloween: { H: 420, sky: ['#08040f', '#160b2a', '#2a1444', '#5b2a2c'], stars: 30, moon: { x: 800, y: 130, r: 54, c: '#ffbe78', g: '#ff8a1f' }, ridges: [[352, 34, 23, '#1d1034', '#120a24'], [388, 22, 24, '#0e0718', '#08040f']], bareTrees: [[170, 396, 96, 2], [1040, 396, 110, 3]], bats: true, pumpkins: '#ff8a1f' },
-    veterans: { H: 420, sky: ['#070c08', '#142016', '#2c4030', '#b89a3c'], sun: { x: 380, y: 338, r: 44, c: '#ffe6a0', g: '#c9a227' }, ridges: [[346, 38, 25, '#2c4a30', '#1c3220'], [384, 24, 26, '#14241a', '#0c160f']], flag: [820, 392, 240, '#060b07'] },
-    thanksgiving: { H: 420, sky: ['#100904', '#2b1809', '#64380f', '#d98a2a'], sun: { x: 700, y: 344, r: 58, c: '#ffd08a', g: '#f0902a' }, ridges: [[352, 34, 27, '#4a2a12', '#33200f'], [390, 20, 28, '#241407', '#170d05']], round: [[372, 29, 36, 14, 30, ['#2a160a', '#b2561f', '#d98a2a', '#8c3a1a', '#e0a63a'], 20, 28]] }
-  };
-
-  window.holArt = function (kind, opts) {
-    var c = CFG[kind]; if (!c) return '';
-    opts = opts || {}; var H = c.H, id = 'h' + kind.slice(0, 3) + (uid++), out = '', i, R;
-    var sk = c.sky, st = '';
-    for (i = 0; i < sk.length; i++) st += '<stop offset="' + r1(i / (sk.length - 1)) + '" stop-color="' + sk[i] + '"/>';
-    out += '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1">' + st + '</linearGradient><rect width="' + W + '" height="' + H + '" fill="url(#' + id + 's)"/>';
-    if (c.stars) out += stars(c.stars, 7, H * 0.55, 0.6);
-    var body = c.moon || c.sun;
-    if (c.rays && c.sun) { var rr = '', k; for (k = 0; k < 11; k++) { var a = Math.PI + 0.22 + k * (Math.PI - 0.44) / 10; rr += 'M' + c.sun.x + ' ' + c.sun.y + 'L' + r1(c.sun.x + Math.cos(a) * 520) + ' ' + r1(c.sun.y + Math.sin(a) * 520); } out += '<path d="' + rr + '" stroke="' + c.sun.g + '" stroke-opacity=".07" stroke-width="22" fill="none"/>'; }
-    if (c.rainbow) { var cols = ['#e5484d', '#f29e1f', '#ffd24a', '#3ddc6a', '#4d8dff'], rb = ''; for (i = 0; i < cols.length; i++) rb += '<circle cx="' + c.rainbow[0] + '" cy="' + c.rainbow[1] + '" r="' + (c.rainbow[2] - i * 14) + '" fill="none" stroke="' + cols[i] + '" stroke-width="13" opacity=".16"/>'; out += rb; }
-    if (body) {
-      out += glow(body.x, body.y, body.r * 7, body.g, c.moon ? 0.22 : 0.42, id + 'g');
-      out += '<circle cx="' + body.x + '" cy="' + body.y + '" r="' + body.r + '" fill="' + body.c + '"/>';
-      if (c.moon) out += '<g fill="#000" opacity=".07"><circle cx="' + (body.x - body.r * 0.3) + '" cy="' + (body.y - body.r * 0.2) + '" r="' + body.r * 0.22 + '"/><circle cx="' + (body.x + body.r * 0.25) + '" cy="' + (body.y + body.r * 0.3) + '" r="' + body.r * 0.16 + '"/><circle cx="' + (body.x + body.r * 0.35) + '" cy="' + (body.y - body.r * 0.35) + '" r="' + body.r * 0.1 + '"/></g>';
-    }
-    if (c.bokeh) { R = rng(5); for (i = 0; i < c.bokeh[1]; i++) { var bx = R() * W, by = R() * 330, br = 8 + R() * c.bokeh[2]; out += glow(r1(bx), r1(by), r1(br), c.bokeh[0], r1(0.05 + R() * 0.16), id + 'b' + i); } }
-    if (c.hearts) { var hd = '', hs = [[190, 120, 18], [380, 70, 11], [560, 150, 14], [860, 90, 22], [1010, 170, 12], [1100, 70, 9]]; for (i = 0; i < hs.length; i++) hd += heart(hs[i][0], hs[i][1], hs[i][2]); out += '<path d="' + hd + '" fill="' + c.hearts + '" opacity=".14"/>'; }
-    if (c.fw) for (i = 0; i < c.fw.length; i++) out += burst(c.fw[i][0], c.fw[i][1], c.fw[i][2], c.fw[i][3], 40 + i, id + 'f' + i);
-    if (c.bats) { var bd = '', bp = [[640, 90, 1], [700, 60, .8], [920, 80, .9], [980, 130, .7], [560, 140, .7]]; for (i = 0; i < bp.length; i++) { var bx2 = bp[i][0], by2 = bp[i][1], bs = bp[i][2] * 14; bd += 'M' + bx2 + ' ' + by2 + 'q' + (-bs * 0.5) + ' ' + (-bs * 0.7) + ' ' + (-bs * 1.5) + ' ' + (-bs * 0.2) + 'q' + (bs * 0.5) + ' ' + (bs * 0.1) + ' ' + (bs * 0.8) + ' ' + (bs * 0.6) + 'q' + (bs * 0.4) + ' ' + (-bs * 0.5) + ' ' + (bs * 0.8) + ' ' + (-bs * 0.1) + 'q' + (bs * 0.5) + ' ' + (bs * 0.1) + ' ' + (bs * 0.8) + ' ' + (bs * 0.6) + 'q' + (-bs * 0.5) + ' ' + (-bs * 0.5) + ' ' + (-bs * 1.5) + ' ' + (-bs * 0.5) + 'z'; } out += '<path d="' + bd + '" fill="#07030c" opacity=".9"/>'; }
-    if (c.skyline) { out += skyline(c.skyline[0], c.skyline[1], c.skyline[2], c.skyline[3], c.skyline[4], c.skyline[5], c.skyline[6], c.skyline[7]); }
-    if (c.temple) out += temple(c.temple[0], c.temple[1], c.temple[2], c.temple[3], c.temple[4]);
-    if (c.ridges) for (i = 0; i < c.ridges.length; i++) {
-      var rg = c.ridges[i]; out += ridge(rg[0], rg[1], rg[2], rg[3], rg[4], id + 'r' + i);
-      if (c.forests && c.forests[i]) { var f = c.forests[i]; out += forest(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10]); }
-    }
-    if (c.cabin) out += cabin(c.cabin.x, ridgeY(626, 34, 12, c.cabin.x + 20) + 6, c.cabin.s, c.cabin.c, c.cabin.win, id + 'c');
-    if (c.round) for (i = 0; i < c.round.length; i++) { var rd = c.round[i]; out += roundTrees(rd[0], rd[1], rd[2], rd[3], rd[4], rd[5], rd[6], rd[7]); }
-    if (c.flag) out += flag(c.flag[0], c.flag[1], c.flag[2], c.flag[3]);
-    if (c.bareTrees) for (i = 0; i < c.bareTrees.length; i++) { var bt = c.bareTrees[i]; out += bareTree(bt[0], bt[1], bt[2], bt[3] * 13, '#05020a'); }
-    if (c.ground) {
-      var g = c.ground; out += ridge(g[0], g[1], g[2], g[3], g[4], id + 'gr');
-      if (c.rim) { var rp = 'M0 ' + r1(ridgeY(g[0], g[1], g[2], 0)); for (var x = 20; x <= W; x += 20) rp += 'L' + x + ' ' + r1(ridgeY(g[0], g[1], g[2], x)); out += '<path d="' + rp + '" stroke="' + c.rim + '" stroke-opacity=".32" stroke-width="1.2" fill="none"/>'; }
-    }
-    if (c.near) {
-      R = rng(77); var nd = '', np = [[60, 360, 150], [140, 300, 124], [215, 250, 100], [1000, 262, 106], [1085, 330, 136], [1160, 390, 158], [28, 230, 92], [1190, 250, 90]];
-      for (i = 0; i < np.length; i++) nd += pine(np[i][0], 704, np[i][1], np[i][2], R);
-      out += '<path d="' + nd + '" fill="' + c.near + '"/>';
-    }
-    if (c.clovers) { var cl = ''; R = rng(9); for (i = 0; i < 7; i++) cl += clover(r1(60 + R() * 1080), r1(380 + R() * 20), r1(10 + R() * 10), c.clovers); out += '<g opacity=".16">' + cl + '</g>'; }
-    if (c.eggs) { R = rng(21); var eg = ''; for (i = 0; i < 8; i++) { var ex = 90 + i * 140 + R() * 60, ey = r1(ridgeY(380, 28, 14, ex) - 6 + R() * 8), es = 12 + R() * 8, ec = c.eggs[i % c.eggs.length]; eg += '<ellipse cx="' + r1(ex) + '" cy="' + ey + '" rx="' + r1(es) + '" ry="' + r1(es * 1.28) + '" fill="' + ec + '"/><path d="M' + r1(ex - es) + ' ' + r1(ey) + 'q' + r1(es) + ' ' + r1(es * 0.5) + ' ' + r1(es * 2) + ' 0" stroke="#17122a" stroke-opacity=".35" stroke-width="2" fill="none"/>'; } out += '<g opacity=".55">' + eg + '</g>'; }
-    if (c.pumpkins) { R = rng(31); var pk = ''; for (i = 0; i < 6; i++) { var px = 260 + i * 120 + R() * 50, py = r1(ridgeY(388, 22, 24, px) - 4), ps = 11 + R() * 10; pk += '<ellipse cx="' + r1(px) + '" cy="' + py + '" rx="' + r1(ps * 1.2) + '" ry="' + r1(ps) + '"/>'; } out += '<g fill="' + c.pumpkins + '" opacity=".5">' + pk + '</g>'; }
-    return '<svg class="hol-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + out + '</svg>';
-  };
-})();
+<script>/* Holiday scenes: one small pre-rendered image per theme (drawn once at build time), so the page only decodes one picture and nothing animates. */
+window.HOLSCENES = {newyear:["scenes/newyear.webp","65% 100%"],christmas:["scenes/christmas.webp","70% 100%"],mlk:["scenes/mlk.webp","55% 100%"],valentines:["scenes/valentines.webp","70% 100%"],presidents:["scenes/presidents.webp","60% 100%"],stpatricks:["scenes/stpatricks.webp","62% 100%"],easter:["scenes/easter.webp","62% 100%"],memorial:["scenes/memorial.webp","65% 100%"],juneteenth:["scenes/juneteenth.webp","60% 100%"],july4:["scenes/july4.webp","58% 100%"],labor:["scenes/labor.webp","60% 100%"],halloween:["scenes/halloween.webp","66% 100%"],veterans:["scenes/veterans.webp","55% 100%"],thanksgiving:["scenes/thanksgiving.webp","62% 100%"]};
+window.holArt = function (k) {
+  var s = window.HOLSCENES[k];
+  return s ? '<img class="hol-svg" alt="" decoding="async" draggable="false" src="' + s[0] + '" style="object-position:' + s[1] + '">' : '';
+};
 </script>
 <script>
 (function christmas(){
@@ -2288,7 +2106,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     for(let a=0;a<6;a++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(0,-28);x.moveTo(0,-16);x.lineTo(-8,-24);x.moveTo(0,-16);x.lineTo(8,-24);x.stroke()}return c})();
   const dot=(()=>{const c=make('canvas');c.width=c.height=32;const x=c.getContext('2d'),r=x.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.85)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,32,32);return c})();
   const R=(a,b)=>a+Math.random()*(b-a);
-  function flake(any){const big=Math.random()<.04,z=R(.3,1);return{x:R(0,W),y:any?R(0,H):R(-40,-8),z,big,s:big?R(14,30):R(2,7)*z+1.5,v:R(28,55)*(.4+z),p:R(0,7),r:R(0,7),vr:R(-1,1),a:big?R(.55,.9):R(.45,1)*z+.2}}
+  function flake(any){const big=Math.random()<.04,z=R(.3,1);return{x:R(0,W),y:any?R(0,H):R(-40,-8),z,big,s:big?R(14,30):R(2,7)*z+1.5,v:R(28,55)*(.4+z),p:R(0,7),r:R(0,7),vr:R(-1,1),a:big?R(.14,.3):R(.45,1)*z+.2}}
   function count(){const base=W<700?65:150;return blizzard?base*2.4:base}
   function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
     drift=new Array(Math.ceil(W/8)+1).fill(0).map((_,k)=>3+2*Math.sin(k*.13)+1.5*Math.sin(k*.37));
@@ -2354,7 +2172,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     if(h.bottom>top&&x<W&&x+sw>0){g.save();g.beginPath();g.rect(0,top,W,h.bottom-top);g.clip();g.drawImage(team[(clock*13|0)%FRAMES],x,y,sw,FH*sc);g.restore();
       sparkAcc+=dt*48;while(sparkAcc>=1){sparkAcc--;if(bits.length<400)bits.push({x:x+14*sc,y:y+R(70,104)*sc,vx:R(-40,0),vy:R(-10,30),life:R(.6,1.3),s:R(2,4.5),c:['#ffe2a8','#f6bf68','#fff4dc','#e9c98a'][Math.random()*4|0],spark:true})}}
     if(santa.x>W){santa=null;nextSanta=R(1.5,3)}}
-  function burst(x,y,n){const cols=['#e5484d','#3fae78','#e9c46a','#f6f1e7'];for(let k=0;k<n&&bits.length<600;k++){const a=R(0,6.283),v=R(60,420);bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:R(.8,1.9),s:R(3,7),c:cols[k%4],r:R(0,7)})}}
+  function burst(x,y,n){const cols=['#c8473f','#e0b45a','#efe6d2','#5f9c7a','#8fb0cf','#d9a05b'];for(let k=0;k<n&&bits.length<600;k++){const a=R(0,6.283),v=R(60,420);bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:R(.8,1.9),s:R(3,7),c:cols[(Math.random()*cols.length)|0],r:R(0,7)})}}
   function frame(now){
     if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000||.016);last=now;clock+=dt;g.clearRect(0,0,W,H);
     wind+=((blizzard?150+60*Math.sin(clock*.9):aim+14*Math.sin(clock*.4))-wind)*Math.min(1,dt*1.5);
@@ -2365,7 +2183,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       if(f.y>H-drift[col]){if(drift[col]<(blizzard?30:16)){drift[col]+=f.big?2.2:.7;if(col>0)drift[col-1]+=.3;if(col<drift.length-1)drift[col+1]+=.3}
         if(flakes.length>want){flakes.splice(k,1)}else flakes[k]=flake(false);continue}
       g.globalAlpha=Math.min(1,f.a);
-      if(f.big){g.save();g.translate(f.x,f.y);g.rotate(f.r);g.drawImage(sprite,-f.s/2,-f.s/2,f.s,f.s);g.restore()}else g.drawImage(dot,f.x-f.s,f.y-f.s,f.s*2,f.s*2)}
+      if(f.big){g.save();g.translate(f.x,f.y);g.rotate(f.r);g.drawImage(dot,-f.s/2,-f.s/2,f.s*1.1,f.s*1.1);g.restore()}else g.drawImage(dot,f.x-f.s,f.y-f.s,f.s*2,f.s*2)}
     g.globalAlpha=1;g.fillStyle='#eef6ff';g.beginPath();g.moveTo(0,H);drift.forEach((d,k)=>g.lineTo(k*8,H-d));g.lineTo(W,H);g.fill();
     drawSanta(dt);
     for(let k=bits.length-1;k>=0;k--){const b=bits[k];b.life-=dt;if(b.life<=0){bits.splice(k,1);continue}b.vy+=(b.spark?40:300)*dt;b.vx*=1-dt*1.2;b.x+=b.vx*dt;b.y+=b.vy*dt;
@@ -2601,8 +2419,11 @@ html[data-season]:not([data-season="christmas"])::before{content:"";position:fix
 [data-season="christmas"] #xmHero{background:#050a0f;border-color:rgba(190,214,236,.12);min-height:clamp(480px,68vh,720px);justify-content:center}
 [data-season="christmas"] #xmLights{display:none}
 #xmScene{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:0}
-#xmScene .hol-svg{display:block;width:100%;height:100%}
-#xmHero .top{position:relative;z-index:2;padding:0 20px;margin-top:3vh}
+#xmScene .hol-svg{display:block;width:100%;height:100%;object-fit:cover}
+[data-season="christmas"] #xmHero{align-items:flex-start;text-align:left;padding-left:clamp(22px,6.5cqw,96px);padding-right:22px}
+#xmBar{justify-content:flex-start}
+@media(max-width:700px){#xmBar{margin-inline:0;max-width:340px}}
+#xmHero .top{position:relative;z-index:2;padding:0;margin-top:3vh}
 #xmHero .top::before{content:"Season\2019s greetings";display:block;margin-bottom:18px;font:500 11px/1 Inter,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(214,228,240,.55)}
 #xmHero h2{font-size:clamp(44px,9.2cqw,116px);line-height:1.04;letter-spacing:0;color:#f4ecd8;text-shadow:0 0 46px rgba(255,214,150,.16)}
 #xmHero .w+.w{color:#e9c98a}
@@ -2616,7 +2437,7 @@ html[data-season]:not([data-season="christmas"])::before{content:"";position:fix
 /* the other holidays: a static scene behind the heading, fading into the page */
 .main{isolation:isolate}
 .hol-art{position:absolute;left:0;right:0;top:0;height:clamp(260px,46vh,440px);z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-.hol-art .hol-svg{display:block;width:100%;height:100%}
+.hol-art .hol-svg{display:block;width:100%;height:100%;object-fit:cover}
 </style>
 <script>(function(){
   var set=function(sel,t){document.querySelectorAll(sel).forEach(function(e){if(!e.hasAttribute('data-tip'))e.setAttribute('data-tip',t)})};
