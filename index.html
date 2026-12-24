@@ -61,7 +61,7 @@
        while scrolling (flicker at the bottom). The button at the bottom right turns it on and the choice is remembered (new key, so an
        old saved "on" from when it was the default doesn't carry over).  ?tilt=off|on overrides for a visit. */
     /* DISABLED: tilt is switched off for everyone. Saved choices and ?tilt=on are ignored, and the button is hidden (the tilt code below is kept, just unreachable). */
-    var tilt = 'on'; try { var tq = new URLSearchParams(location.search).get('tilt'); if (tq === 'off' || tq === 'on') tilt = tq; else if (localStorage.getItem('portfolio-tilt-v2') === 'off') tilt = 'off'; } catch (e) {}
+    var tilt = 'on'; try { var tq = new URLSearchParams(location.search).get('tilt'); if (tq === 'off' || tq === 'on') tilt = tq; else if (localStorage.getItem('portfolio-tilt-v3') === 'off') tilt = 'off'; } catch (e) {}
     document.documentElement.setAttribute('data-tilt', tilt);
   })();
   </script>
@@ -1979,7 +1979,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     const sync = () => { const on = root.getAttribute('data-tilt') === 'on'; if (btn) { btn.setAttribute('aria-pressed', String(on)); btn.querySelector('.tt-l').textContent = 'Tilt: ' + (on ? 'on' : 'off'); } };
     if (btn) btn.addEventListener('click', () => {
       const next = root.getAttribute('data-tilt') === 'on' ? 'off' : 'on';
-      root.setAttribute('data-tilt', next); try { localStorage.setItem('portfolio-tilt-v2', next); } catch (e) {}
+      root.setAttribute('data-tilt', next); try { localStorage.setItem('portfolio-tilt-v3', next); } catch (e) {}
       sync();
       if (next === 'on') focusPage();
     });
@@ -2061,6 +2061,195 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 @media(max-width:700px){#xmBar button{min-width:0;width:calc(50% - 5px)}#xmBar{max-width:340px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){#xmHero .l,#xmLights .b{animation:none}#xmIntro,[data-season="christmas"] #xmIntro{display:none}}
 </style>
+<script>/* Holiday scenes: one static SVG per theme, built from a few shared pieces (sky, glow, ridges with haze, trees, skyline, fireworks...).
+   Nothing animates, so it costs one paint. Colours are tuned per theme so every scene stays dark, quiet and lit from one source. */
+(function () {
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var r1 = function (n) { return Math.round(n * 10) / 10; };
+  var W = 1200;
+  var uid = 0;
+
+  function ridge(base, amp, seed, c0, c1, id, top) {
+    var R = rng(seed), p1 = R() * 6, p2 = R() * 6, p3 = R() * 6, d = 'M0 ' + 900;
+    for (var x = 0; x <= W; x += 20) {
+      var y = base - amp * (0.5 * Math.sin(x * 0.0042 + p1) + 0.32 * Math.sin(x * 0.0113 + p2) + 0.18 * Math.sin(x * 0.027 + p3));
+      d += 'L' + x + ' ' + r1(y);
+    }
+    d += 'L' + W + ' 900Z';
+    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c0 + '"/><stop offset="1" stop-color="' + c1 + '"/></linearGradient><path d="' + d + '" fill="url(#' + id + ')"/>';
+  }
+  function ridgeY(base, amp, seed, x) {
+    var R = rng(seed), p1 = R() * 6, p2 = R() * 6, p3 = R() * 6;
+    return base - amp * (0.5 * Math.sin(x * 0.0042 + p1) + 0.32 * Math.sin(x * 0.0113 + p2) + 0.18 * Math.sin(x * 0.027 + p3));
+  }
+  function pine(x, y, h, w, R) {
+    var T = 5, hw = [], yb = [], i, d;
+    for (i = 0; i < T; i++) { hw.push((w / 2) * (0.34 + 0.66 * (i + 1) / T) * (0.9 + R() * 0.2)); yb.push(y - h + h * 0.97 * Math.pow((i + 1) / T, 0.92)); }
+    d = 'M' + r1(x) + ' ' + r1(y - h);
+    for (i = 0; i < T; i++) d += 'L' + r1(x + hw[i]) + ' ' + r1(yb[i]) + 'L' + r1(x + hw[i] * 0.44) + ' ' + r1(yb[i]);
+    d += 'L' + r1(x + w * 0.05) + ' ' + r1(y + 2) + 'L' + r1(x - w * 0.05) + ' ' + r1(y + 2);
+    for (i = T - 1; i >= 0; i--) d += 'L' + r1(x - hw[i] * 0.44) + ' ' + r1(yb[i]) + 'L' + r1(x - hw[i]) + ' ' + r1(yb[i]);
+    return d + 'Z';
+  }
+  function forest(y0, amp, seed, n, hmin, hmax, col, x0, x1, ridgeSeed, ridgeAmp) {
+    var R = rng(seed), d = '', i, x, h, yy;
+    for (i = 0; i < n; i++) {
+      x = x0 + (x1 - x0) * (i + R() * 0.8) / n; h = hmin + R() * (hmax - hmin);
+      yy = ridgeAmp != null ? ridgeY(y0, ridgeAmp, ridgeSeed, x) + 3 : y0;
+      d += pine(x, yy, h, h * (0.36 + R() * 0.1), R);
+    }
+    return '<path d="' + d + '" fill="' + col + '"/>';
+  }
+  function roundTrees(y0, seed, n, rMin, rMax, cols, ridgeAmp, ridgeSeed) {
+    var R = rng(seed), out = '', i, x, r, yy, c;
+    for (i = 0; i < n; i++) {
+      x = 40 + (W - 80) * (i + R() * 0.7) / n; r = rMin + R() * (rMax - rMin); yy = ridgeY(y0, ridgeAmp, ridgeSeed, x) + 4; c = cols[(R() * cols.length) | 0];
+      out += '<rect x="' + r1(x - r * 0.07) + '" y="' + r1(yy - r * 0.9) + '" width="' + r1(r * 0.14) + '" height="' + r1(r * 0.9) + '" fill="' + cols[0] + '"/>' +
+        '<ellipse cx="' + r1(x) + '" cy="' + r1(yy - r * 1.35) + '" rx="' + r1(r * 0.78) + '" ry="' + r1(r * 0.7) + '" fill="' + c + '"/>' +
+        '<ellipse cx="' + r1(x - r * 0.34) + '" cy="' + r1(yy - r * 1.05) + '" rx="' + r1(r * 0.5) + '" ry="' + r1(r * 0.45) + '" fill="' + c + '"/>' +
+        '<ellipse cx="' + r1(x + r * 0.36) + '" cy="' + r1(yy - r * 1.08) + '" rx="' + r1(r * 0.48) + '" ry="' + r1(r * 0.44) + '" fill="' + c + '"/>';
+    }
+    return out;
+  }
+  function bare(x, y, len, ang, depth, R, segs) {
+    if (depth < 0 || len < 4) return;
+    var x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
+    (segs[depth] = segs[depth] || []).push('M' + r1(x) + ' ' + r1(y) + 'L' + r1(x2) + ' ' + r1(y2));
+    bare(x2, y2, len * (0.7 + R() * 0.08), ang - 0.45 - R() * 0.3, depth - 1, R, segs);
+    bare(x2, y2, len * (0.68 + R() * 0.08), ang + 0.4 + R() * 0.3, depth - 1, R, segs);
+    if (R() < 0.45) bare(x2, y2, len * 0.55, ang + (R() - 0.5) * 0.3, depth - 1, R, segs);
+  }
+  function bareTree(x, y, len, seed, col) {
+    var segs = {}, R = rng(seed), k, out = '';
+    bare(x, y, len, (R() - 0.5) * 0.12, 6, R, segs);
+    for (k in segs) out += '<path d="' + segs[k].join('') + '" stroke="' + col + '" stroke-width="' + r1(0.8 + k * 1.6) + '" stroke-linecap="round" fill="none"/>';
+    return out;
+  }
+  function skyline(y0, seed, c, wc, x0, x1, hmax, crane) {
+    var R = rng(seed), x = x0, d = '', win = '', w, h, i, j, k;
+    while (x < x1) {
+      w = 26 + R() * 46; h = 40 + R() * hmax * (0.35 + 0.65 * Math.sin(Math.PI * (x - x0) / (x1 - x0)));
+      d += 'M' + r1(x) + ' ' + y0 + 'V' + r1(y0 - h) + 'H' + r1(x + w) + 'V' + y0 + 'Z';
+      if (R() < 0.35) { d += 'M' + r1(x + w * 0.3) + ' ' + r1(y0 - h) + 'V' + r1(y0 - h - 12 - R() * 16) + 'H' + r1(x + w * 0.38) + 'V' + r1(y0 - h) + 'Z'; }
+      for (i = 0; i < 3; i++) for (j = 0; j < 5; j++) if (R() < 0.12 && h > 60) { k = x + 6 + i * (w - 12) / 3; win += 'M' + r1(k) + ' ' + r1(y0 - 10 - j * (h - 20) / 5) + 'h3v4h-3z'; }
+      x += w + 2 + R() * 6;
+    }
+    var out = '<path d="' + d + '" fill="' + c + '"/><path d="' + win + '" fill="' + wc + '" opacity=".75"/>';
+    if (crane) {
+      var cx = crane;
+      out += '<path d="M' + cx + ' ' + y0 + 'V' + (y0 - 190) + 'M' + (cx - 12) + ' ' + (y0 - 190) + 'H' + (cx + 120) + 'M' + (cx + 100) + ' ' + (y0 - 190) + 'V' + (y0 - 150) + 'M' + cx + ' ' + (y0 - 198) + 'L' + (cx + 60) + ' ' + (y0 - 190) + '" stroke="' + c + '" stroke-width="3" fill="none"/><path d="M' + (cx - 16) + ' ' + y0 + 'V' + (y0 - 190) + 'M' + (cx + 16) + ' ' + y0 + 'V' + (y0 - 190) + '" stroke="' + c + '" stroke-width="1.6" fill="none"/>';
+    }
+    return out;
+  }
+  function burst(cx, cy, r, col, seed, uidn) {
+    var R = rng(seed), n = 26, d = '', dots = '', i, a, rr, x1, y1, x2, y2;
+    for (i = 0; i < n; i++) {
+      a = i / n * 6.2832 + R() * 0.1; rr = r * (0.82 + R() * 0.28);
+      x1 = cx + Math.cos(a) * r * 0.3; y1 = cy + Math.sin(a) * r * 0.3; x2 = cx + Math.cos(a) * rr; y2 = cy + Math.sin(a) * rr + rr * 0.06;
+      d += 'M' + r1(x1) + ' ' + r1(y1) + 'L' + r1(x2) + ' ' + r1(y2);
+      dots += '<circle cx="' + r1(x2) + '" cy="' + r1(y2) + '" r="' + r1(1.2 + R() * 1.4) + '"/>';
+    }
+    return '<radialGradient id="fw' + uidn + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".32"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient><circle cx="' + cx + '" cy="' + cy + '" r="' + r * 1.4 + '" fill="url(#fw' + uidn + ')"/>' +
+      '<g stroke="' + col + '" stroke-width="1.3" stroke-linecap="round" opacity=".78"><path d="' + d + '"/></g><g fill="' + col + '" opacity=".9">' + dots + '</g>';
+  }
+  function glow(x, y, r, c, o, id) {
+    return '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + c + '" stop-opacity="' + o + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + id + ')"/>';
+  }
+  function heart(x, y, s) { return 'M' + x + ' ' + (y + s * 0.9) + 'C' + (x - s * 1.6) + ' ' + (y - s * 0.2) + ' ' + (x - s * 0.7) + ' ' + (y - s * 1.2) + ' ' + x + ' ' + (y - s * 0.35) + 'C' + (x + s * 0.7) + ' ' + (y - s * 1.2) + ' ' + (x + s * 1.6) + ' ' + (y - s * 0.2) + ' ' + x + ' ' + (y + s * 0.9) + 'Z'; }
+  function flag(x, y, h, c) {
+    var t = y - h;
+    return '<path d="M' + x + ' ' + y + 'V' + (t - 6) + '" stroke="' + c + '" stroke-width="2.4" fill="none"/><circle cx="' + x + '" cy="' + (t - 8) + '" r="3" fill="' + c + '"/>' +
+      '<path d="M' + (x + 1) + ' ' + t + 'C' + (x + 30) + ' ' + (t - 9) + ' ' + (x + 54) + ' ' + (t + 9) + ' ' + (x + 90) + ' ' + t + 'V' + (t + 50) + 'C' + (x + 54) + ' ' + (t + 59) + ' ' + (x + 30) + ' ' + (t + 41) + ' ' + (x + 1) + ' ' + (t + 50) + 'Z" fill="' + c + '"/>';
+  }
+  function temple(x, y, w, h, c) {
+    var cols = 7, d = '', i, cw = w * 0.05, gap = (w * 0.84 - cw) / (cols - 1);
+    d += 'M' + (x - w / 2) + ' ' + (y - h * 0.62) + 'L' + x + ' ' + (y - h) + 'L' + (x + w / 2) + ' ' + (y - h * 0.62) + 'Z';
+    d += 'M' + (x - w / 2) + ' ' + (y - h * 0.6) + 'H' + (x + w / 2) + 'V' + (y - h * 0.52) + 'H' + (x - w / 2) + 'Z';
+    for (i = 0; i < cols; i++) d += 'M' + r1(x - w * 0.42 + i * gap) + ' ' + (y - h * 0.5) + 'h' + r1(cw) + 'V' + (y - h * 0.1) + 'h' + r1(-cw) + 'Z';
+    d += 'M' + (x - w * 0.5) + ' ' + (y - h * 0.08) + 'H' + (x + w * 0.5) + 'V' + (y - h * 0.04) + 'H' + (x + w * 0.52) + 'V' + y + 'H' + (x - w * 0.52) + 'V' + (y - h * 0.04) + 'H' + (x - w * 0.5) + 'Z';
+    return '<path d="' + d + '" fill="' + c + '"/>';
+  }
+  function cabin(x, y, s, c, win, id) {
+    return glow(x + 15 * s, y - 14 * s, 60 * s, win, 0.38, id) +
+      '<path d="M' + x + ' ' + y + 'V' + (y - 24 * s) + 'L' + (x + 21 * s) + ' ' + (y - 40 * s) + 'L' + (x + 44 * s) + ' ' + (y - 24 * s) + 'V' + y + 'Z M' + (x + 32 * s) + ' ' + (y - 32 * s) + 'V' + (y - 46 * s) + 'H' + (x + 38 * s) + 'V' + (y - 28 * s) + 'Z" fill="' + c + '"/>' +
+      '<rect x="' + (x + 8 * s) + '" y="' + (y - 18 * s) + '" width="' + 9 * s + '" height="' + 9 * s + '" fill="' + win + '"/>';
+  }
+  function stars(n, seed, ymax, o) {
+    var R = rng(seed), d = '', i;
+    for (i = 0; i < n; i++) d += '<circle cx="' + r1(R() * W) + '" cy="' + r1(R() * ymax) + '" r="' + r1(0.5 + R() * 0.9) + '" opacity="' + r1(0.2 + R() * o) + '"/>';
+    return '<g fill="#eef3ff">' + d + '</g>';
+  }
+  function clover(x, y, s, c) {
+    var d = '', k, a;
+    for (k = 0; k < 4; k++) { a = k * 1.5708 + 0.785; d += '<circle cx="' + r1(x + Math.cos(a) * s * 0.55) + '" cy="' + r1(y + Math.sin(a) * s * 0.55) + '" r="' + r1(s * 0.5) + '"/>'; }
+    return '<g fill="' + c + '">' + d + '<rect x="' + r1(x - s * 0.06) + '" y="' + r1(y) + '" width="' + r1(s * 0.12) + '" height="' + r1(s * 1.2) + '"/></g>';
+  }
+
+  var CFG = {
+    christmas: { H: 760, sky: ['#04080e', '#09141b', '#0f2428', '#1c3a3b'], stars: 80, moon: { x: 740, y: 170, r: 30, c: '#f3ecd4', g: '#bcd6ff' },
+      ridges: [[570, 44, 11, '#1d3743', '#14282f'], [626, 34, 12, '#12262d', '#0d1c23']],
+      forests: [[588, 44, 31, 60, 26, 62, '#16313b', 0, 1200, 11, 44], [640, 34, 32, 44, 56, 128, '#0c1b22', 0, 1200, 12, 34]],
+      cabin: { x: 905, y: 0, c: '#070f14', win: '#f6bf68', s: 1.5 }, near: '#050b0f', ground: [696, 10, 13, '#6f889d', '#22333f'], rim: '#d6e6f7' },
+    newyear: { H: 420, sky: ['#05040d', '#0b0920', '#17123a'], stars: 55, skyline: [380, 5, '#0a0818', '#ffd24a', 40, 1160, 150], fw: [[300, 120, 70, '#ffd24a'], [640, 90, 90, '#dfe6ff'], [930, 140, 60, '#ffd24a']], ground: [398, 4, 14, '#0e0b22', '#08061a'] },
+    mlk: { H: 420, sky: ['#0a1124', '#16264a', '#3a507e', '#d9a24e'], sun: { x: 610, y: 330, r: 46, c: '#ffe2a0', g: '#ffc062' }, ridges: [[352, 46, 3, '#2a3f63', '#1d2d4b'], [388, 30, 4, '#17243e', '#0f192e']] },
+    valentines: { H: 420, sky: ['#10050c', '#25091a', '#43112f', '#6b2046'], bokeh: ['#ff4f81', 40, 22], hearts: '#ff7aa5', ridges: [[360, 40, 5, '#3a1226', '#26091a'], [394, 24, 6, '#220a16', '#16060f']] },
+    presidents: { H: 420, sky: ['#060a1a', '#0f1a42', '#263668', '#586a9e'], stars: 40, ridges: [[372, 20, 7, '#17224a', '#0e1633']], temple: [600, 372, 400, 150, '#0b1230'], ground: [388, 3, 15, '#0a1028', '#060a1c'] },
+    stpatricks: { H: 420, sky: ['#030d08', '#0a2216', '#12402a', '#245c3a'], stars: 28, rainbow: [840, 392, 330], ridges: [[330, 40, 8, '#1a5133', '#10361f'], [366, 30, 9, '#0f3a22', '#0a2716'], [398, 20, 10, '#082a17', '#051b0f']], clovers: '#3ddc6a' },
+    easter: { H: 420, sky: ['#17122a', '#35275a', '#7a5f9c', '#f0b5c4'], sun: { x: 520, y: 340, r: 40, c: '#fff1d6', g: '#ffc9d8' }, ridges: [[344, 36, 13, '#4a3d7a', '#33295c'], [380, 28, 14, '#2f2859', '#211b42']], eggs: ['#ff9ad5', '#9be7c4', '#ffe28a', '#9ec5ff'] },
+    memorial: { H: 420, sky: ['#060a16', '#0e1736', '#213566', '#7c5a72'], stars: 38, ridges: [[350, 36, 15, '#18254c', '#101a38'], [386, 22, 16, '#0d1530', '#080e22']], flag: [880, 388, 250, '#070c1c'] },
+    juneteenth: { H: 420, sky: ['#120808', '#3a1214', '#8a2a20', '#e8a238'], sun: { x: 600, y: 336, r: 64, c: '#ffd36a', g: '#ff9a3c' }, rays: true, ridges: [[360, 34, 17, '#2a1a12', '#1b100b'], [392, 22, 18, '#10231a', '#0a1710']] },
+    july4: { H: 420, sky: ['#040714', '#091030', '#131b48'], stars: 60, fw: [[230, 130, 74, '#ff4d5e'], [520, 80, 96, '#f2f4fc'], [840, 130, 82, '#4d8dff'], [1040, 76, 54, '#ffd24a']], skyline: [372, 6, '#050818', '#ffd24a', 120, 1080, 90], ground: [384, 3, 19, '#0a1030', '#050818'] },
+    labor: { H: 420, sky: ['#0c0e14', '#1b2130', '#39384a', '#d98a3a'], sun: { x: 760, y: 350, r: 70, c: '#ffc46b', g: '#f29e1f' }, skyline: [380, 21, '#090b11', '#f2b04a', 30, 1170, 170, 140], ground: [398, 3, 22, '#0c0f16', '#07090e'] },
+    halloween: { H: 420, sky: ['#08040f', '#160b2a', '#2a1444', '#5b2a2c'], stars: 30, moon: { x: 800, y: 130, r: 54, c: '#ffbe78', g: '#ff8a1f' }, ridges: [[352, 34, 23, '#1d1034', '#120a24'], [388, 22, 24, '#0e0718', '#08040f']], bareTrees: [[170, 396, 96, 2], [1040, 396, 110, 3]], bats: true, pumpkins: '#ff8a1f' },
+    veterans: { H: 420, sky: ['#070c08', '#142016', '#2c4030', '#b89a3c'], sun: { x: 380, y: 338, r: 44, c: '#ffe6a0', g: '#c9a227' }, ridges: [[346, 38, 25, '#2c4a30', '#1c3220'], [384, 24, 26, '#14241a', '#0c160f']], flag: [820, 392, 240, '#060b07'] },
+    thanksgiving: { H: 420, sky: ['#100904', '#2b1809', '#64380f', '#d98a2a'], sun: { x: 700, y: 344, r: 58, c: '#ffd08a', g: '#f0902a' }, ridges: [[352, 34, 27, '#4a2a12', '#33200f'], [390, 20, 28, '#241407', '#170d05']], round: [[372, 29, 36, 14, 30, ['#2a160a', '#b2561f', '#d98a2a', '#8c3a1a', '#e0a63a'], 20, 28]] }
+  };
+
+  window.holArt = function (kind, opts) {
+    var c = CFG[kind]; if (!c) return '';
+    opts = opts || {}; var H = c.H, id = 'h' + kind.slice(0, 3) + (uid++), out = '', i, R;
+    var sk = c.sky, st = '';
+    for (i = 0; i < sk.length; i++) st += '<stop offset="' + r1(i / (sk.length - 1)) + '" stop-color="' + sk[i] + '"/>';
+    out += '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1">' + st + '</linearGradient><rect width="' + W + '" height="' + H + '" fill="url(#' + id + 's)"/>';
+    if (c.stars) out += stars(c.stars, 7, H * 0.55, 0.6);
+    var body = c.moon || c.sun;
+    if (c.rays && c.sun) { var rr = '', k; for (k = 0; k < 11; k++) { var a = Math.PI + 0.22 + k * (Math.PI - 0.44) / 10; rr += 'M' + c.sun.x + ' ' + c.sun.y + 'L' + r1(c.sun.x + Math.cos(a) * 520) + ' ' + r1(c.sun.y + Math.sin(a) * 520); } out += '<path d="' + rr + '" stroke="' + c.sun.g + '" stroke-opacity=".07" stroke-width="22" fill="none"/>'; }
+    if (c.rainbow) { var cols = ['#e5484d', '#f29e1f', '#ffd24a', '#3ddc6a', '#4d8dff'], rb = ''; for (i = 0; i < cols.length; i++) rb += '<circle cx="' + c.rainbow[0] + '" cy="' + c.rainbow[1] + '" r="' + (c.rainbow[2] - i * 14) + '" fill="none" stroke="' + cols[i] + '" stroke-width="13" opacity=".16"/>'; out += rb; }
+    if (body) {
+      out += glow(body.x, body.y, body.r * 7, body.g, c.moon ? 0.22 : 0.42, id + 'g');
+      out += '<circle cx="' + body.x + '" cy="' + body.y + '" r="' + body.r + '" fill="' + body.c + '"/>';
+      if (c.moon) out += '<g fill="#000" opacity=".07"><circle cx="' + (body.x - body.r * 0.3) + '" cy="' + (body.y - body.r * 0.2) + '" r="' + body.r * 0.22 + '"/><circle cx="' + (body.x + body.r * 0.25) + '" cy="' + (body.y + body.r * 0.3) + '" r="' + body.r * 0.16 + '"/><circle cx="' + (body.x + body.r * 0.35) + '" cy="' + (body.y - body.r * 0.35) + '" r="' + body.r * 0.1 + '"/></g>';
+    }
+    if (c.bokeh) { R = rng(5); for (i = 0; i < c.bokeh[1]; i++) { var bx = R() * W, by = R() * 330, br = 8 + R() * c.bokeh[2]; out += glow(r1(bx), r1(by), r1(br), c.bokeh[0], r1(0.05 + R() * 0.16), id + 'b' + i); } }
+    if (c.hearts) { var hd = '', hs = [[190, 120, 18], [380, 70, 11], [560, 150, 14], [860, 90, 22], [1010, 170, 12], [1100, 70, 9]]; for (i = 0; i < hs.length; i++) hd += heart(hs[i][0], hs[i][1], hs[i][2]); out += '<path d="' + hd + '" fill="' + c.hearts + '" opacity=".14"/>'; }
+    if (c.fw) for (i = 0; i < c.fw.length; i++) out += burst(c.fw[i][0], c.fw[i][1], c.fw[i][2], c.fw[i][3], 40 + i, id + 'f' + i);
+    if (c.bats) { var bd = '', bp = [[640, 90, 1], [700, 60, .8], [920, 80, .9], [980, 130, .7], [560, 140, .7]]; for (i = 0; i < bp.length; i++) { var bx2 = bp[i][0], by2 = bp[i][1], bs = bp[i][2] * 14; bd += 'M' + bx2 + ' ' + by2 + 'q' + (-bs * 0.5) + ' ' + (-bs * 0.7) + ' ' + (-bs * 1.5) + ' ' + (-bs * 0.2) + 'q' + (bs * 0.5) + ' ' + (bs * 0.1) + ' ' + (bs * 0.8) + ' ' + (bs * 0.6) + 'q' + (bs * 0.4) + ' ' + (-bs * 0.5) + ' ' + (bs * 0.8) + ' ' + (-bs * 0.1) + 'q' + (bs * 0.5) + ' ' + (bs * 0.1) + ' ' + (bs * 0.8) + ' ' + (bs * 0.6) + 'q' + (-bs * 0.5) + ' ' + (-bs * 0.5) + ' ' + (-bs * 1.5) + ' ' + (-bs * 0.5) + 'z'; } out += '<path d="' + bd + '" fill="#07030c" opacity=".9"/>'; }
+    if (c.skyline) { out += skyline(c.skyline[0], c.skyline[1], c.skyline[2], c.skyline[3], c.skyline[4], c.skyline[5], c.skyline[6], c.skyline[7]); }
+    if (c.temple) out += temple(c.temple[0], c.temple[1], c.temple[2], c.temple[3], c.temple[4]);
+    if (c.ridges) for (i = 0; i < c.ridges.length; i++) {
+      var rg = c.ridges[i]; out += ridge(rg[0], rg[1], rg[2], rg[3], rg[4], id + 'r' + i);
+      if (c.forests && c.forests[i]) { var f = c.forests[i]; out += forest(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10]); }
+    }
+    if (c.cabin) out += cabin(c.cabin.x, ridgeY(626, 34, 12, c.cabin.x + 20) + 6, c.cabin.s, c.cabin.c, c.cabin.win, id + 'c');
+    if (c.round) for (i = 0; i < c.round.length; i++) { var rd = c.round[i]; out += roundTrees(rd[0], rd[1], rd[2], rd[3], rd[4], rd[5], rd[6], rd[7]); }
+    if (c.flag) out += flag(c.flag[0], c.flag[1], c.flag[2], c.flag[3]);
+    if (c.bareTrees) for (i = 0; i < c.bareTrees.length; i++) { var bt = c.bareTrees[i]; out += bareTree(bt[0], bt[1], bt[2], bt[3] * 13, '#05020a'); }
+    if (c.ground) {
+      var g = c.ground; out += ridge(g[0], g[1], g[2], g[3], g[4], id + 'gr');
+      if (c.rim) { var rp = 'M0 ' + r1(ridgeY(g[0], g[1], g[2], 0)); for (var x = 20; x <= W; x += 20) rp += 'L' + x + ' ' + r1(ridgeY(g[0], g[1], g[2], x)); out += '<path d="' + rp + '" stroke="' + c.rim + '" stroke-opacity=".32" stroke-width="1.2" fill="none"/>'; }
+    }
+    if (c.near) {
+      R = rng(77); var nd = '', np = [[60, 360, 150], [140, 300, 124], [215, 250, 100], [1000, 262, 106], [1085, 330, 136], [1160, 390, 158], [28, 230, 92], [1190, 250, 90]];
+      for (i = 0; i < np.length; i++) nd += pine(np[i][0], 704, np[i][1], np[i][2], R);
+      out += '<path d="' + nd + '" fill="' + c.near + '"/>';
+    }
+    if (c.clovers) { var cl = ''; R = rng(9); for (i = 0; i < 7; i++) cl += clover(r1(60 + R() * 1080), r1(380 + R() * 20), r1(10 + R() * 10), c.clovers); out += '<g opacity=".16">' + cl + '</g>'; }
+    if (c.eggs) { R = rng(21); var eg = ''; for (i = 0; i < 8; i++) { var ex = 90 + i * 140 + R() * 60, ey = r1(ridgeY(380, 28, 14, ex) - 6 + R() * 8), es = 12 + R() * 8, ec = c.eggs[i % c.eggs.length]; eg += '<ellipse cx="' + r1(ex) + '" cy="' + ey + '" rx="' + r1(es) + '" ry="' + r1(es * 1.28) + '" fill="' + ec + '"/><path d="M' + r1(ex - es) + ' ' + r1(ey) + 'q' + r1(es) + ' ' + r1(es * 0.5) + ' ' + r1(es * 2) + ' 0" stroke="#17122a" stroke-opacity=".35" stroke-width="2" fill="none"/>'; } out += '<g opacity=".55">' + eg + '</g>'; }
+    if (c.pumpkins) { R = rng(31); var pk = ''; for (i = 0; i < 6; i++) { var px = 260 + i * 120 + R() * 50, py = r1(ridgeY(388, 22, 24, px) - 4), ps = 11 + R() * 10; pk += '<ellipse cx="' + r1(px) + '" cy="' + py + '" rx="' + r1(ps * 1.2) + '" ry="' + r1(ps) + '"/>'; } out += '<g fill="' + c.pumpkins + '" opacity=".5">' + pk + '</g>'; }
+    return '<svg class="hol-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + out + '</svg>';
+  };
+})();
+</script>
 <script>
 (function christmas(){
   const root=document.documentElement;
@@ -2075,7 +2264,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   let far='',near='';for(let k=0;k<26;k++)far+=pine(k*48+(k%3)*9,152+(k%4)*4,46+(k*17%26),'#12382a');
   [[60,128],[118,92],[170,70],[1030,82],[1085,132],[1145,96]].forEach(([x,h])=>near+=pine(x,178,h,'#1b5139'));
   const gold=(x,y,r)=>{let d='';for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=k%2?r*.45:r;d+=(k?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return '<path fill="#e9c46a" d="'+d+'Z"/>'};
-  const scene='<svg id="xmScene" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+far+'<path fill="#cfdde6" d="M0 168C200 138 380 172 600 160S1000 138 1200 164V190H0Z"/>'+near+gold(60,48,7)+gold(1085,44,7)+'<path fill="#f4f8fb" d="M0 182C240 162 420 188 640 178S1020 164 1200 180V190H0Z"/></svg>';
+  const scene='<div id="xmScene" aria-hidden="true">'+holArt('christmas')+'</div>';
   hero.innerHTML='<div class="top"><h2 aria-label="Merry Christmas!">'+['Merry','Christmas!'].map(w=>'<span class="w" aria-hidden="true">'+[...w].map(ch=>'<span class="l" style="--i:'+(i++)+'">'+ch+'</span>').join('')+'</span>').join(' ')+'</h2><p>and a happy new year</p>'+
     '<div id="xmBar"><button type="button" id="xmBlizzard" aria-pressed="false">'+icon('fa-snowflake')+'Blizzard</button><button type="button" id="xmSleigh">'+icon('fa-sleigh')+'Call Santa</button><button type="button" id="xmBoom">'+icon('fa-gifts')+'Celebrate</button><button type="button" id="xmJingle" aria-pressed="false">'+icon('fa-music')+'Jingle bells</button></div></div>'+scene;
   const host=document.querySelector('.main')||document.body,banner=document.getElementById('seasonBanner');
@@ -2112,58 +2301,58 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   // a full-colour sleigh team, painted once into a few pictures so it costs almost nothing to fly
   const FW=380,FH=124,FRAMES=8;let team=null,teamScale=0;
   function paint(q,ph){
-    const P=(d,f,st,w)=>{const p=new Path2D(d);if(f){q.fillStyle=f;q.fill(p)}if(st){q.strokeStyle=st;q.lineWidth=w||1;q.stroke(p)}};
-    const O=(x,y,rx,ry,f,rot)=>{q.fillStyle=f;q.beginPath();q.ellipse(x,y,rx,ry,rot||0,0,7);q.fill()};
-    const L=(x1,y1,x2,y2,c,w)=>{q.strokeStyle=c;q.lineWidth=w;q.beginPath();q.moveTo(x1,y1);q.lineTo(x2,y2);q.stroke()};
-    const lg=(y1,y2,a,b)=>{const g2=q.createLinearGradient(0,y1,0,y2);g2.addColorStop(0,a);g2.addColorStop(1,b);return g2};
+    // one ink colour with a thin moonlit edge, so the team reads as a silhouette against the sky
+    const INK='#04090d',RIM='rgba(206,226,248,.42)',WARM='#ffcf86';
+    const Op=(x,y,rx,ry,rot)=>{q.beginPath();q.ellipse(x,y,rx,ry,rot||0,0,7)};
+    const fill=()=>{q.fillStyle=INK;q.fill()};
+    const rim=w=>{q.strokeStyle=RIM;q.lineWidth=w||1;q.stroke()};
+    const L=(x1,y1,x2,y2,w)=>{q.strokeStyle=INK;q.lineWidth=w;q.beginPath();q.moveTo(x1,y1);q.lineTo(x2,y2);q.stroke()};
     q.lineCap=q.lineJoin='round';
-    // reins and harness line
-    q.strokeStyle='#d9a441';q.lineWidth=1.6;q.beginPath();q.moveTo(86,62);q.quadraticCurveTo(150,88,190,70);q.lineTo(340,68);q.stroke();
-    // sack of presents
-    P('M14 66C6 40 22 26 36 32C52 22 66 40 58 68Z',lg(26,70,'#4f9b62','#24603a'),'#173f27',1.2);
-    const box=(x,y,w,h,c,r,a)=>{q.save();q.translate(x,y);q.rotate(a);q.fillStyle=c;q.fillRect(-w/2,-h/2,w,h);q.fillStyle=r;q.fillRect(-1.5,-h/2,3,h);q.fillRect(-w/2,-1.5,w,3);O(-3,-h/2-2,3,2,r,.5);O(3,-h/2-2,3,2,r,-.5);q.restore()};
-    box(22,30,15,15,'#3d7de0','#ffd24a',-.3);box(40,24,13,17,'#e5484d','#fff',.15);box(54,34,13,12,'#a55bd6','#7ee0a0',.4);
-    // Santa
-    P('M52 66C52 44 66 40 76 46C86 52 88 62 86 70Z',lg(42,72,'#f0454c','#a51d27'));
-    L(72,56,90,62,'#c92b35',8);O(91,62,4.5,4.5,'#2f8f57');O(83,59,3,5,'#fff',1.2);
-    P('M58 62H80V68H58Z','#24140d');P('M66 61H73V69H66Z',null,'#ffd24a',2);
-    O(72,37,8.5,9,'#f1b995');O(75,35,1.2,1.4,'#2a1a12');O(80,39,3,2.6,'#e58c7a');O(70,41,2.4,1.8,'#ef9a8c');
-    P('M63 40C62 56 72 60 80 52C86 49 84 42 79 43C74 46 68 40 63 40Z','#fff','#d7e2ea',.8);O(77,43,5,2,'#fff',.25);
-    P('M62 31C62 18 78 16 82 28C74 27 66 30 62 31Z','#d9303a');P('M63 29C54 24 48 30 49 38C55 30 60 31 64 34Z','#d9303a');O(49,39,4,4,'#fff');P('M61 29Q72 24 83 28L83 32Q72 29 62 34Z','#fff');
-    // sleigh body, trim and runners
-    P('M6 54C4 84 20 92 48 92H92C110 92 120 74 114 60C110 52 100 56 103 63C106 69 100 72 94 68C86 62 78 66 68 66H34C22 66 24 52 6 54Z',lg(54,92,'#ef3b45','#8e1420'),'#ffd24a',2.6);
-    P('M22 76C40 70 74 74 100 80',null,'#ffd24a',2);P('M30 85h58',null,'#ffb52e',1.4);
-    for(let k=0;k<4;k++){const x=32+k*19;q.save();q.translate(x,80);q.rotate(.78);q.fillStyle=k%2?'#7ee0a0':'#fff';q.fillRect(-3,-3,6,6);q.restore()}
-    L(34,92,28,104,'#c98a1e',3.5);L(84,92,88,104,'#c98a1e',3.5);
-    P('M8 100C10 106 18 106 26 106H102C118 106 124 94 116 90C110 87 106 94 112 96',null,'#ffcc3d',4);P('M22 104.5H100',null,'#fff3b8',1.2);
+    // reins
+    q.strokeStyle='rgba(232,196,128,.5)';q.lineWidth=1;q.beginPath();q.moveTo(90,60);q.quadraticCurveTo(130,76,176,62);q.lineTo(252,60);q.lineTo(328,58);q.stroke();
+    // sack of gifts, Santa, hat
+    q.beginPath();q.moveTo(14,68);q.bezierCurveTo(4,44,22,28,38,34);q.bezierCurveTo(54,26,68,44,60,68);q.closePath();fill();
+    q.beginPath();q.moveTo(12,58);q.bezierCurveTo(10,44,24,31,38,34);q.bezierCurveTo(52,28,62,40,60,54);rim(.9);
+    q.beginPath();q.moveTo(54,68);q.bezierCurveTo(54,50,66,42,76,46);q.bezierCurveTo(88,50,92,60,90,70);q.closePath();fill();
+    Op(74,37,8.4,8.8);fill();
+    q.beginPath();q.moveTo(64,35);q.bezierCurveTo(64,20,78,17,86,24);q.bezierCurveTo(92,28,95,33,94,38);q.lineTo(86,31);q.bezierCurveTo(80,28,70,31,64,35);q.closePath();fill();
+    Op(95,39,3.2,3.2);fill();
+    q.beginPath();q.moveTo(65,31);q.bezierCurveTo(68,21,79,19,86,25);rim(.9);
+    L(84,57,102,61,5);
+    // sleigh: body, runner, supports
+    q.beginPath();q.moveTo(6,56);q.bezierCurveTo(4,84,20,94,48,94);q.lineTo(92,94);q.bezierCurveTo(110,94,122,76,116,62);q.bezierCurveTo(112,54,102,58,105,65);q.bezierCurveTo(108,71,101,74,95,70);q.bezierCurveTo(86,64,78,68,68,68);q.lineTo(34,68);q.bezierCurveTo(22,68,24,54,6,56);q.closePath();fill();
+    q.beginPath();q.moveTo(6,56);q.bezierCurveTo(24,54,22,68,34,68);q.lineTo(68,68);q.bezierCurveTo(78,68,86,64,95,70);rim(1);
+    q.strokeStyle=INK;q.lineWidth=3.4;q.beginPath();q.moveTo(8,101);q.bezierCurveTo(10,107,18,107,26,107);q.lineTo(102,107);q.bezierCurveTo(118,107,124,95,116,91);q.bezierCurveTo(110,88,106,95,112,97);q.stroke();
+    L(34,94,30,105,3);L(84,94,88,105,3);
+    // lantern on the sleigh
+    const lg=q.createRadialGradient(109,64,0,109,64,24);lg.addColorStop(0,'rgba(255,207,134,.55)');lg.addColorStop(1,'rgba(255,207,134,0)');q.fillStyle=lg;Op(109,64,24,24);q.fill();
+    q.fillStyle=WARM;Op(109,64,2.3,2.3);q.fill();
     // reindeer
-    const deer=(x,n)=>{const t=ph*6.283+n*2.1,bob=Math.sin(t)*3.5,lead=n===2;q.save();q.translate(x,64+bob);
-      const leg=(hx,a,c)=>{const kx=hx+Math.sin(a)*11,ky=10+Math.cos(a)*11,b=a+(hx<0?-.7:.6)*(1+Math.sin(t+n)*.5),fx=kx+Math.sin(b)*11,fy=ky+Math.cos(b)*11;L(hx,8,kx,ky,c,4.5);L(kx,ky,fx,fy,c,3);O(fx,fy,2.6,2,'#1d120c')};
-      const sw=Math.sin(t)*.9;leg(-13,-.5-sw,'#6b3f22');leg(15,.5+sw,'#6b3f22');
-      O(-24,-4,4,3,'#f4e6d0',-.6);
-      O(0,2,24,13,lg(-11,15,'#c5814a','#86502a'));O(2,9,17,5,'#e8c9a2');O(-14,-2,3,2,'#e8c9a2');O(-8,-5,2,1.5,'#e8c9a2');
-      leg(-17,-.2+sw,'#8d5530');leg(12,.2-sw,'#8d5530');
-      P('M12 -4L24 -24L33 -18L23 6Z','#a9683a');O(31,-23,10,7.5,'#b8753f',.2);O(39,-20,6,4.5,'#e3bf95',.2);
-      O(23,-30,3,6,'#8d5530',-.8);O(23,-30,1.4,3.5,'#e9a08c',-.8);O(32,-26,2,2.3,'#fff');O(32.6,-25.8,1.3,1.6,'#1a0f09');
-      for(const [dx,c] of [[0,'#e8c27a'],[7,'#c99a52']])P(`M${25+dx} -30C${20+dx} -42 ${24+dx} -48 ${20+dx} -54M${23+dx} -40L${14+dx} -46M${22+dx} -47L${27+dx} -55M${18+dx} -43L${16+dx} -52`,null,c,2.4);
-      if(lead){const r=q.createRadialGradient(45,-20,0,45,-20,15);r.addColorStop(0,'rgba(255,60,70,.95)');r.addColorStop(1,'rgba(255,60,70,0)');O(45,-20,15,15,r);O(45,-20,4,4,'#ff2e3e');O(43.8,-21.4,1.2,1.2,'#ffd0d4')}else O(45,-20,2.8,2.6,'#2b1b12');
-      P('M12 -6Q18 8 27 0',null,n%2?'#2f8f57':'#d9303a',5);
-      for(const [bx,by] of [[14,-1],[19,3],[24,2]]){O(bx,by,2.6,2.6,'#ffd24a');O(bx-.7,by-.7,.8,.8,'#fff7cf')}
-      P('M-9 -11Q0 -14 9 -11L8 3Q0 6 -8 3Z',n%2?'#d9303a':'#2f8f57','#ffd24a',1.4);
+    const deer=(x,n)=>{const t=ph*6.283+n*2.1,bob=Math.sin(t)*3,lead=n===2;q.save();q.translate(x,62+bob);
+      const leg=(hx,a)=>{const kx=hx+Math.sin(a)*10,ky=11+Math.cos(a)*10,b=a+(hx<0?-.7:.6)*(1+Math.sin(t+n)*.5),fx=kx+Math.sin(b)*10,fy=ky+Math.cos(b)*10;q.strokeStyle=INK;q.lineWidth=3.4;q.beginPath();q.moveTo(hx,7);q.lineTo(kx,ky);q.lineTo(fx,fy);q.stroke()};
+      const sw=Math.sin(t)*.9;leg(-14,-.5-sw);leg(14,.5+sw);
+      Op(0,1,23,11);fill();
+      q.beginPath();q.moveTo(12,-5);q.lineTo(25,-25);q.lineTo(34,-20);q.lineTo(22,5);q.closePath();fill();
+      Op(31,-24,9,6.4,.35);fill();Op(39,-21,5,3.4,.35);fill();Op(25,-31,2.2,5,-.7);fill();
+      leg(-18,-.2+sw);leg(11,.2-sw);
+      Op(-23,-5,3.6,2.8,-.6);fill();
+      q.strokeStyle=INK;q.lineWidth=1.8;q.beginPath();q.moveTo(28,-29);q.bezierCurveTo(24,-40,28,-46,24,-54);q.moveTo(26,-38);q.lineTo(17,-44);q.moveTo(26,-45);q.lineTo(31,-52);q.moveTo(23,-48);q.lineTo(20,-56);q.stroke();
+      q.beginPath();q.moveTo(-22,-6);q.quadraticCurveTo(0,-14,12,-9);q.lineTo(25,-27);q.lineTo(32,-30);rim(.9);
+      if(lead){const g=q.createRadialGradient(44,-21,0,44,-21,14);g.addColorStop(0,'rgba(255,92,88,.85)');g.addColorStop(1,'rgba(255,92,88,0)');q.fillStyle=g;Op(44,-21,14,14);q.fill();q.fillStyle='#ff5a56';Op(43.6,-21,2.1,2.1);q.fill()}
       q.restore()};
     deer(162,0);deer(238,1);deer(314,2);
   }
   function build(sc){teamScale=sc;const d=Math.min(devicePixelRatio||1,2);team=[];for(let k=0;k<FRAMES;k++){const c=document.createElement('canvas');c.width=Math.ceil(FW*sc*d);c.height=Math.ceil(FH*sc*d);const q=c.getContext('2d');q.scale(sc*d,sc*d);paint(q,k/FRAMES);team.push(c)}}
   let sparkAcc=0;
   function drawSanta(dt){
-    const h=hero.getBoundingClientRect(),phone=W<700,sc=phone?.6:1.1,sw=FW*sc;
+    const h=hero.getBoundingClientRect(),phone=W<700,sc=phone?.6:.95,sw=FW*sc;
     if(!santa){nextSanta-=dt;if(nextSanta<=0)santa={x:-sw};return}
     if(teamScale!==sc)build(sc);
     santa.x+=dt*(phone?110:220);
-    const x=santa.x,y=h.top+(phone?20:22)+Math.sin(santa.x*.016)*(phone?3:6);
+    const x=santa.x,y=h.top+14+Math.sin(santa.x*.016)*(phone?3:6);
     const bar=document.getElementById('mobileBar'),top=Math.max(h.top,bar?bar.getBoundingClientRect().bottom:0);
     if(h.bottom>top&&x<W&&x+sw>0){g.save();g.beginPath();g.rect(0,top,W,h.bottom-top);g.clip();g.drawImage(team[(clock*13|0)%FRAMES],x,y,sw,FH*sc);g.restore();
-      sparkAcc+=dt*48;while(sparkAcc>=1){sparkAcc--;if(bits.length<400)bits.push({x:x+14*sc,y:y+R(70,104)*sc,vx:R(-40,0),vy:R(-10,30),life:R(.6,1.3),s:R(2,4.5),c:['#ffd24a','#ff6b74','#7ee0a0','#8ec5ff'][Math.random()*4|0],spark:true})}}
+      sparkAcc+=dt*48;while(sparkAcc>=1){sparkAcc--;if(bits.length<400)bits.push({x:x+14*sc,y:y+R(70,104)*sc,vx:R(-40,0),vy:R(-10,30),life:R(.6,1.3),s:R(2,4.5),c:['#ffe2a8','#f6bf68','#fff4dc','#e9c98a'][Math.random()*4|0],spark:true})}}
     if(santa.x>W){santa=null;nextSanta=R(1.5,3)}}
   function burst(x,y,n){const cols=['#e5484d','#3fae78','#e9c46a','#f6f1e7'];for(let k=0;k<n&&bits.length<600;k++){const a=R(0,6.283),v=R(60,420);bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:R(.8,1.9),s:R(3,7),c:cols[k%4],r:R(0,7)})}}
   function frame(now){
@@ -2192,14 +2381,14 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 
   hero.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
     if(b.id==='xmBlizzard'){blizzard=!blizzard;b.setAttribute('aria-pressed',blizzard)}
-    if(b.id==='xmSleigh'){santa={x:-FW*(W<700?.6:1.1)};document.getElementById('xmHero').scrollIntoView({behavior:'smooth',block:'start'})}
+    if(b.id==='xmSleigh'){santa={x:-FW*(W<700?.6:.95)};document.getElementById('xmHero').scrollIntoView({behavior:'smooth',block:'start'})}
     if(b.id==='xmBoom'){[.2,.5,.8].forEach((p,k)=>setTimeout(()=>burst(W*p,H*R(.25,.55),110),k*220))}
     if(b.id==='xmJingle')jingle(b.getAttribute('aria-pressed')!=='true')});
   addEventListener('pointermove',e=>{aim=(e.clientX/innerWidth-.5)*90},{passive:true});
   addEventListener('pointerdown',e=>{if(running&&!e.target.closest('a,button,input,aside,.featured-card'))burst(e.clientX,e.clientY,40)},{passive:true});
   let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(running){if(innerWidth!==W)size();else{const d=Math.min(devicePixelRatio||1,2);H=innerHeight;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}}},150)});
   function sync(){const on=root.getAttribute('data-season')==='christmas';
-    if(on){caps();if(!running){size();(window.requestIdleCallback||setTimeout)(()=>{const sc=W<700?.6:1.1;if(teamScale!==sc)build(sc)});if(!calm){running=true;last=performance.now();requestAnimationFrame(frame);setTimeout(()=>{if(running)burst(W/2,H*.4,160)},600)}}}
+    if(on){caps();if(!running){size();(window.requestIdleCallback||setTimeout)(()=>{const sc=W<700?.6:.95;if(teamScale!==sc)build(sc)});if(!calm){running=true;last=performance.now();requestAnimationFrame(frame);setTimeout(()=>{if(running)burst(W/2,H*.4,160)},600)}}}
     else{running=false;g.clearRect(0,0,W,H);intro.remove();if(audio)jingle(false)}}
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-season']});
   sync();
@@ -2407,6 +2596,27 @@ html[data-season]:not([data-season="christmas"]) .main-header h1{font-size:calc(
 @media(max-width:768px){html[data-season]:not([data-season="christmas"]) .main-header h1{font-size:calc(clamp(2.6rem,12vw,3.8rem)*var(--hs))}}
 html[data-season]:not([data-season="christmas"])::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;z-index:70;pointer-events:none;background:var(--deco)}
 .season-banner .sb-ico{display:inline-flex;color:var(--accent)}
+
+/* Christmas hero: a quiet night landscape (static SVG), one ivory headline, small outlined buttons */
+[data-season="christmas"] #xmHero{background:#050a0f;border-color:rgba(190,214,236,.12);min-height:clamp(480px,68vh,720px);justify-content:center}
+[data-season="christmas"] #xmLights{display:none}
+#xmScene{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:0}
+#xmScene .hol-svg{display:block;width:100%;height:100%}
+#xmHero .top{position:relative;z-index:2;padding:0 20px;margin-top:3vh}
+#xmHero .top::before{content:"Season\2019s greetings";display:block;margin-bottom:18px;font:500 11px/1 Inter,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(214,228,240,.55)}
+#xmHero h2{font-size:clamp(44px,9.2cqw,116px);line-height:1.04;letter-spacing:0;color:#f4ecd8;text-shadow:0 0 46px rgba(255,214,150,.16)}
+#xmHero .w+.w{color:#e9c98a}
+#xmHero p{margin-top:12px;font:300 clamp(14px,1.9cqw,17px)/1.5 Inter,sans-serif;letter-spacing:.05em;color:rgba(214,228,240,.62)}
+#xmBar{gap:8px;margin-top:28px}
+#xmBar button{min-width:0;height:36px;padding:0 15px;font:500 12px Inter,sans-serif;letter-spacing:.05em;color:rgba(236,243,250,.88);border-color:rgba(214,228,240,.24)}
+#xmBar button:hover{border-color:rgba(244,236,216,.7)}
+#xmBar button[aria-pressed="true"]{border-color:#e9c98a}
+@media(max-width:700px){#xmHero .top{margin-top:2vh}#xmHero .top::before{letter-spacing:.26em}#xmBar button{width:calc(50% - 4px)}}
+
+/* the other holidays: a static scene behind the heading, fading into the page */
+.main{isolation:isolate}
+.hol-art{position:absolute;left:0;right:0;top:0;height:clamp(260px,46vh,440px);z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.hol-art .hol-svg{display:block;width:100%;height:100%}
 </style>
 <script>(function(){
   var set=function(sel,t){document.querySelectorAll(sel).forEach(function(e){if(!e.hasAttribute('data-tip'))e.setAttribute('data-tip',t)})};
@@ -2425,6 +2635,16 @@ html[data-season]:not([data-season="christmas"])::before{content:"";position:fix
   document.querySelectorAll('.chip,.drawer-chip').forEach(function(c){if(!c.hasAttribute('data-tip')&&V[c.dataset.v])c.setAttribute('data-tip',V[c.dataset.v])});
   var hero=document.getElementById('xmHero');
   if(hero&&'IntersectionObserver' in window)new IntersectionObserver(function(es){hero.classList.toggle('xm-off',!es[0].isIntersecting)}).observe(hero);
+})();
+(function(){
+  var root=document.documentElement,art=null;
+  function sync(){
+    var s=root.getAttribute('data-season');
+    if(art){art.remove();art=null}
+    if(s&&s!=='christmas'&&window.holArt){var m=document.querySelector('.main');if(m){art=document.createElement('div');art.className='hol-art';art.setAttribute('aria-hidden','true');art.innerHTML=window.holArt(s);m.insertBefore(art,m.firstChild)}}
+  }
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-season']});
+  sync();
 })();</script>
 </body>
 </html>
