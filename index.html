@@ -951,6 +951,16 @@
 #info .ih small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
 #info h2{font:700 24px/1.2 Inter,sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important}
 #info .ih p{margin:8px 0 0!important;font-size:14px;line-height:1.55;color:var(--muted)}
+#info .ivw{position:relative;flex:none;cursor:pointer}
+#info .ivb{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid rgba(255,255,255,.55);border-radius:6px;background:rgba(10,10,12,.72);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
+#info .ivb svg{width:12px;height:12px;fill:currentColor}
+@media(hover:hover){#info .ivw:hover .ivb{border-color:#fff;background:rgba(10,10,12,.9)}}
+#big{position:fixed;inset:0;z-index:2000;width:100%;height:100%;margin:0;padding:0;border:0;background:#000;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+#big.open{opacity:1;visibility:visible;transition:opacity .35s ease}
+#big video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:opacity .35s ease}
+#big.runs video{opacity:1}
+#big button{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));right:calc(20px + env(safe-area-inset-right,0px));display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.55);border-radius:8px;background:rgba(10,10,12,.72);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
+@media(hover:hover){#big button:hover{border-color:#fff;background:rgba(10,10,12,.92)}}
 #info .iv{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border:1px solid var(--border);flex:none}
 #info h3{font:600 12px Inter,sans-serif;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border)}
 #info .r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
@@ -1078,6 +1088,7 @@
       <div class="empty-sub">Adjust filters to see results</div>
     </div>
   </main>
+<div id="big" role="dialog" aria-label="Clip on the whole screen" aria-hidden="true"><video muted loop playsinline disablepictureinpicture></video><button type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Close</button></div>
 <aside id="info" aria-label="Project details">
   <button type="button" id="infoClose" aria-label="Close details"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
   <div id="infoBody"></div>
@@ -1738,8 +1749,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     const net = navigator.connection || {};
     const slowNet = !!net.saveData || /2g|3g/.test(net.effectiveType || '');
     let light = slowNet || navigator.deviceMemory < 4 || navigator.hardwareConcurrency < 3 || matchMedia('(max-width:768px)').matches;
-    const cards = new Set();           // { p, img, video, on (its card is on the screen), at (where it was) }
-    let stalls = 0, rough = 0, started = false;
+    const cards = new Set();           // { host, p, img, video, on (its card is on the screen), at (where it was) }
+    let stalls = 0, hangs = 0, rough = 0, started = false, held = false;      // held: something covers the page, all cards wait
     Promise.race([ready, new Promise(r => setTimeout(r, 500))]).then(() => { started = true; cards.forEach(sync); });
 
     // the page scrolls inside its own box on computers, so both margins are needed to look a little past the edge of the screen
@@ -1748,7 +1759,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     const fetchStill = c => { c.img.onload = () => c.img.classList.add('on'); c.img.src = still(c.p); };
 
     function mount(host, p) {
-      const c = host.__clip = { p, img: new Image(), video: null, on: false, at: 0 };
+      const c = host.__clip = { host, p, img: new Image(), video: null, on: false, at: 0 };
       c.img.className = 'pv-still'; c.img.alt = ''; c.img.decoding = 'async';
       host.insertBefore(c.img, host.firstChild); cards.add(c);
       near ? near.observe(host) : fetchStill(c);
@@ -1759,23 +1770,26 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       v.disablePictureInPicture = true; v.setAttribute('disableremoteplayback', '');
       v.addEventListener('playing', () => v.classList.add('on'));                                             // fades in over the still
       v.addEventListener('pause', () => { if (c.video === v && c.on) setTimeout(() => sync(c), 0); });         // paused by the browser: start again
-      // two clips that still wait for data after a good second, or one that has not even started after 8: the connection is too slow for the big ones
-      const starved = () => c.video === v && c.on && !document.hidden && v.readyState < 3;
-      v.addEventListener('waiting', () => { if (v.classList.contains('on')) setTimeout(() => { if (starved() && ++stalls > 1) goLight(); }, 1200); });
-      setTimeout(() => { if (starved() && !v.classList.contains('on')) goLight(); }, 8000);
+      // A clip that stands still for more than a second either waits for its data: two of those mean the connection is too slow for the big clips.
+      // Or all of it is here and the graphics chip is busy: that happens now and then while the page starts, so it takes six of those.
+      // A clip that has not even started after 8 seconds is enough by itself.
+      const stuck = () => c.video === v && c.on && !held && !document.hidden && v.readyState < 3;
+      const complete = () => v.buffered.length > 0 && v.buffered.end(v.buffered.length - 1) > v.duration - .3;
+      v.addEventListener('waiting', () => { if (v.classList.contains('on')) setTimeout(() => { if (!stuck()) return; if (complete() ? ++hangs > 5 : ++stalls > 1) goLight(complete()); }, 1200); });
+      setTimeout(() => { if (stuck() && !v.classList.contains('on')) goLight(complete()); }, 8000);
       v.addEventListener('error', () => { if (c.video === v) failed(); });
       v.src = files(c.p, light)[0]; if (c.at) v.currentTime = c.at;
       c.img.after(v); return v;
     }
     function sync(c) {
       if (!started) return;
-      if (c.on && !document.hidden && !REDUCED) { if (!c.video) c.video = load(c); const r = c.video.play(); if (r) r.catch(() => {}); }
-      else if (c.video) c.video.pause();
+      if (c.on && !held && !document.hidden && !REDUCED) { if (!c.video) c.video = load(c); const r = c.video.play(); if (r) r.catch(() => {}); }
+      else if (c.video) c.host.querySelectorAll('.pv-video').forEach(v => v.pause());
     }
     let chances = 1;
     function goLight(busy) {
       if (light) return; light = true; renew();
-      if (busy && chances-- > 0) setTimeout(() => { light = false; stalls = rough = 0; renew(); }, 30000);
+      if (busy && chances-- > 0) setTimeout(() => { light = false; stalls = hangs = rough = 0; renew(); }, 30000);
     }
     function failed() { if (format) { format = ''; renew(); } else goLight(); }       // this format does not play here after all: H.264, then the light copy
     // puts new clips in place of the running ones, at the same second, without a gap
@@ -1784,9 +1798,9 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       cards.forEach(c => {
         const old = c.video; if (!old) return;
         c.at = old.currentTime; c.video = null;
-        if (!c.on) return drop(old);
-        const v = c.video = load(c), host = v.parentNode; sync(c);
-        v.addEventListener('playing', () => setTimeout(() => { if (c.video === v) host.querySelectorAll('.pv-video').forEach(x => { if (x !== v) drop(x); }); }, 500), { once: true });
+        if (!c.on) return c.host.querySelectorAll('.pv-video').forEach(drop);
+        const v = c.video = load(c); sync(c);
+        v.addEventListener('playing', () => setTimeout(() => { if (c.video === v) c.host.querySelectorAll('.pv-video').forEach(x => { if (x !== v) drop(x); }); }, 500), { once: true });
       });
     }
     // are the clips on the screen running smoothly? Two rough stretches in a row and the light copies take over
@@ -1804,6 +1818,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     document.addEventListener('visibilitychange', () => cards.forEach(sync));
 
     return { mount, watch, still,
+      hold(on) { held = on; cards.forEach(sync); },
       open(v, p) { const list = files(p, slowNet); v.onerror = () => { list.shift(); if (list.length) v.src = list[0]; }; v.src = list[0]; },      // the details panel
       show(host, on) { const c = host.__clip; if (c && c.on !== on) { c.on = on; sync(c); } } };
   })();
@@ -2036,6 +2051,33 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 </script>
 
 <script>
+  /* ── BIG ── the clip of the details panel over the whole screen. The Close button, a click anywhere, Esc or the back button of a phone close it */
+  const Big = (() => {
+    const box = document.getElementById('big'), v = box.querySelector('video'), root = document, inFull = () => root.fullscreenElement || root.webkitFullscreenElement;
+    let back = null, was = false;
+    function open(p, small) {
+      const full = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (!full && small.webkitEnterFullscreen) { small.addEventListener('webkitendfullscreen', () => small.play().catch(() => {}), { once: true }); try { small.webkitEnterFullscreen(); return; } catch (e) {} }      // iPhone: its own player
+      back = document.activeElement; was = false; small.pause(); Clips.hold(true);
+      v.muted = true; Clips.open(v, p); v.currentTime = small.currentTime; v.play().catch(() => {});
+      box.classList.add('open'); box.setAttribute('aria-hidden', 'false'); box.querySelector('button').focus({ preventScroll: true });
+      if (full) Promise.resolve(full.call(box)).then(() => { was = true; return screen.orientation.lock('landscape'); }).catch(() => {});     // a phone turns the picture by itself; where that is not allowed the clip still covers the page
+    }
+    function close() {
+      if (!box.classList.contains('open')) return false;
+      box.classList.remove('open'); box.setAttribute('aria-hidden', 'true');
+      const home = () => { if (back && back.isConnected) back.focus({ preventScroll: true }); };                  // the keyboard goes back to the button it came from, which only works outside of full screen
+      inFull() ? Promise.resolve((root.exitFullscreen || root.webkitExitFullscreen).call(root)).then(home, home) : home();
+      const at = v.currentTime; v.onerror = null; v.pause(); setTimeout(() => { if (!box.classList.contains('open')) { v.removeAttribute('src'); v.load(); box.classList.remove('runs'); } }, 400);
+      Clips.hold(false); const iv = document.querySelector('#info.open .iv'); if (iv) { iv.currentTime = at; iv.play().catch(() => {}); }
+      return true;
+    }
+    box.addEventListener('click', close);
+    v.addEventListener('playing', () => box.classList.add('runs'));
+    for (const e of ['fullscreenchange', 'webkitfullscreenchange']) root.addEventListener(e, () => { if (was && !inFull()) close(); });
+    return { open, close };
+  })();
+
   (function detailsSidebar(){
     const info = document.getElementById('info');
     const show = card => {
@@ -2045,22 +2087,22 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       const row = (k, v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
       document.getElementById('infoBody').innerHTML = `
         <div class="ih"><small>${CAT_LABEL[p.cat]}</small><h2>${p.name}</h2><p>${p.desc}</p></div>
-        ${p.previewVideo ? `<video class="iv" poster="${Clips.still(p)}" autoplay muted loop playsinline disablepictureinpicture></video>` : ''}
+        ${p.previewVideo ? `<div class="ivw"><video class="iv" poster="${Clips.still(p)}" autoplay muted loop playsinline disablepictureinpicture></video><button type="button" class="ivb"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z"/></svg>Full screen</button></div>` : ''}
         <section><h3>Details</h3>${row('Status', `<i class="dot" style="background:${STATUS_COLOR[p.status] || '#8a8a9a'}"></i>${STATUS_LABEL[p.status]}`)}${row('Updated', p.updated)}${row('Project', p.id)}</section>
         <section><h3>Works on</h3>${row('Computer', yes(p.laptopCompat))}${row('Phone', yes(p.mobileCompat))}</section>
         ${tags ? `<section><h3>Tags</h3><div class="tg">${tags.split(', ').map(t => `<span>${t}</span>`).join('')}</div></section>` : ''}
         <div class="if">${p.url ? `<a class="open-btn" href="${p.url}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Open project</a>` : '<button type="button" class="open-btn disabled" disabled aria-disabled="true">Coming soon</button>'}</div>`;
       info.classList.add('open');
-      const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.muted = true; Clips.open(iv, p); const pl = iv.play(); if (pl && pl.catch) pl.catch(() => {}); }
+      const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.muted = true; Clips.open(iv, p); const pl = iv.play(); if (pl && pl.catch) pl.catch(() => {}); iv.parentElement.addEventListener('click', () => Big.open(p, iv)); }
     };
     const hide = () => { info.classList.remove('open'); const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.onerror = null; iv.pause(); iv.removeAttribute('src'); iv.load(); } };
     document.addEventListener('click', e => {
-      if (info.contains(e.target)) return;
+      if (info.contains(e.target) || e.target.closest('#big')) return;
       const card = e.target.closest('.featured-card');
       if (card && !e.target.closest('a')) show(card); else hide();
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') hide();
+      if (e.key === 'Escape' && !Big.close()) hide();
       if (e.key === 'Enter' && e.target.classList.contains('featured-card')) show(e.target);
     });
     document.getElementById('infoClose').addEventListener('click', hide);
