@@ -197,13 +197,14 @@
       }
       html[data-tilt="on"] .chip {
         background: rgba(36,36,43,0.7); border-color: rgba(255,255,255,0.2);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0), 0 0 18px rgba(var(--accent-rgb), 0), inset 0 1px 0 rgba(255,255,255,0.04), inset 0 0 0 transparent;
+        transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
       }
       html[data-tilt="on"] .chip:hover {
         border-color: rgba(var(--accent-rgb), 0.85); background: rgba(var(--accent-rgb), 0.08); color: var(--text);
-        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.3), 0 0 18px rgba(var(--accent-rgb), 0.2);
+        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.3), 0 0 18px rgba(var(--accent-rgb), 0.2), inset 0 1px 0 rgba(255,255,255,0), inset 0 0 0 transparent;
       }
-      html[data-tilt="on"] .chip.on { box-shadow: inset 3px 0 0 var(--chip-color, var(--accent)), 0 0 14px rgba(var(--accent-rgb), 0.12); }
+      html[data-tilt="on"] .chip.on { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0), 0 0 14px rgba(var(--accent-rgb), 0.12), inset 0 1px 0 rgba(255,255,255,0), inset 3px 0 0 var(--chip-color, var(--accent)); }
       html[data-tilt="on"] .filter-title::after { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.6), rgba(255,255,255,0.06) 60%); }
       html[data-tilt="on"] .sidebar-logo .title-underline { background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%); opacity: 0.7; }
 
@@ -214,7 +215,7 @@
         backdrop-filter: blur(6px) saturate(1.1); -webkit-backdrop-filter: blur(6px) saturate(1.1);
         border: 1px solid rgba(255,255,255,0.2);
         border-radius: 3px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px rgba(0,0,0,0.35);
+        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0), 0 18px 40px rgba(0,0,0,0.35), inset 0 0 40px rgba(var(--accent-rgb), 0), inset 0 1px 0 rgba(255,255,255,0.05);
       }
       html[data-tilt="on"] .fc-preview { background: rgba(8,8,12,0.6); border-bottom-color: rgba(255,255,255,0.16); }
       /* orange corner tick on every panel, like the item slots */
@@ -227,9 +228,10 @@
       html[data-tilt="on"] .project-card[href]:hover {
         border-color: rgba(var(--accent-rgb), 0.85);
         background: rgba(var(--accent-rgb), 0.08);
-        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 0 28px rgba(var(--accent-rgb), 0.25), inset 0 0 40px rgba(var(--accent-rgb), 0.08);
+        box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 0 28px rgba(var(--accent-rgb), 0.25), inset 0 0 40px rgba(var(--accent-rgb), 0.08), inset 0 1px 0 rgba(255,255,255,0.05);
       }
-      html[data-tilt="on"] .featured-card:hover .fc-body { background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.04)); }
+      html[data-tilt="on"] .featured-card .fc-body { background: linear-gradient(180deg, rgba(var(--accent-rgb), calc(0.18 * var(--fg))), rgba(var(--accent-rgb), calc(0.04 * var(--fg)))); transition: --fg 0.25s ease; }
+      html[data-tilt="on"] .featured-card:hover .fc-body { --fg: 1; }
       html[data-tilt="on"] .pv-badge,
       html[data-tilt="on"] .open-btn,
       html[data-tilt="on"] .chip,
@@ -949,25 +951,44 @@
 #info{width:min(360px,100%)!important;padding:0!important;font-family:Inter,sans-serif}
 #infoBody{display:flex;flex-direction:column;min-height:100%;padding:64px 24px 0;gap:22px}
 #infoClose{top:16px!important;right:16px!important}
-#info .ih small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+#info .ih small{display:flex;align-items:center;gap:9px;height:36px;margin:0 52px 10px 0;font-size:12px;color:var(--muted)}#info .ih small i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.8}
 #info h2{font:700 24px/1.2 Inter,sans-serif!important;letter-spacing:-.02em!important;text-transform:none!important}
 #info .ih p{margin:8px 0 0!important;font-size:14px;line-height:1.55;color:var(--muted)}
 #info .ivw{position:relative;flex:none;cursor:pointer}
 #info .ivb{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid rgba(255,255,255,.55);border-radius:6px;background:rgba(10,10,12,.72);color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
 #info .ivb svg{width:12px;height:12px;fill:currentColor}
 @media(hover:hover){#info .ivw:hover .ivb{border-color:#fff;background:rgba(10,10,12,.9)}}
-#big{position:fixed;inset:0;z-index:2000;width:100%;height:100%;margin:0;padding:0;border:0;background:#000;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+#big{position:fixed;inset:0;z-index:2000;width:100%;height:100%;margin:0;padding:0;border:0;background:#000;cursor:pointer;touch-action:none;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
 #big.open{opacity:1;visibility:visible;transition:opacity .35s ease}
 #big video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;transition:opacity .35s ease}
 #big.runs video{opacity:1}
 #big button{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));right:calc(20px + env(safe-area-inset-right,0px));display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.55);border-radius:8px;background:rgba(10,10,12,.72);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
 @media(hover:hover){#big button:hover{border-color:#fff;background:rgba(10,10,12,.92)}}
 #info .iv{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border:1px solid var(--border);flex:none}
-#info h3{font:600 12px Inter,sans-serif;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border)}
-#info .r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
-#info .r span{color:var(--muted)}#info .r b{font-weight:500;display:inline-flex;align-items:center;gap:8px}
-#info .dot{width:7px;height:7px;border-radius:50%}
-#info .tg{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}#info .tg span{font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:6px}
+@property --fg{syntax:"<number>";inherits:false;initial-value:0}
+#info #infoClose{transition:border-color .2s ease,color .2s ease}@media(hover:hover){#info #infoClose:hover{border-color:var(--muted)}}
+/* how far the project is: three steps that fill one after the other, in the color of its status */
+#info .sh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+#info .sh b{display:inline-flex;align-items:center;gap:9px;font:600 15px/1.3 Inter,sans-serif}
+#info .sh span{font-size:12px;color:var(--muted);white-space:nowrap}
+#info .dot{width:8px;height:8px;border-radius:50%;background:var(--sc)}
+#info .sg ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:13px 0 0;padding:0}
+#info .sg li{position:relative;padding-top:11px;font:400 12px/1.3 Inter,sans-serif;color:var(--muted)}
+#info .sg li::before,#info .sg li.on::after{content:"";position:absolute;left:0;top:0;width:100%;height:3px;border-radius:2px;background:var(--border)}
+#info .sg li.on::after{background:var(--sc);transform-origin:0 50%;animation:sgFill .45s cubic-bezier(.22,.8,.25,1) backwards;animation-delay:calc(.24s + var(--n)*.11s)}
+#info .sg li.now{color:var(--text);font-weight:600}
+@keyframes sgFill{from{transform:scaleX(0)}}
+/* what it runs on: the dot at the icon and the words say how finished it is there */
+#info .dv{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0;padding:0}
+#info .dv li{display:grid;grid-template-columns:24px 1fr;align-items:center;gap:8px 9px;min-width:0;padding:11px 10px 12px;border:1px solid var(--border);border-radius:8px}
+#info .dv .ic{position:relative;flex:none;width:24px;height:20px;display:grid;place-items:center}#info .dv svg{height:20px;fill:currentColor}
+#info .dv .ic::after{content:"";position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2.5px var(--surface,#111114)}
+#info .dv span{font:600 13px/1.35 Inter,sans-serif;white-space:nowrap}
+#info .dv small{grid-column:1/-1;font:400 11.5px/1.35 Inter,sans-serif;color:var(--muted);white-space:nowrap}
+/* another project: the old words fade away, the new blocks come in one after the other */
+#infoBody>*{animation:ifIn .4s cubic-bezier(.22,.8,.25,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+#infoBody{transition:opacity .15s ease}#infoBody.sw{opacity:0}
+@keyframes ifIn{from{opacity:0;transform:translateY(10px)}}
 #info .if{position:sticky;bottom:0;margin-top:auto;padding:14px 0 20px;background:var(--surface,#111114)}
 #info .if .open-btn{display:flex!important;width:100%;height:44px;align-items:center;justify-content:center;gap:10px;margin:0;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--text);font:600 14px Inter,sans-serif!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none}
 #info .if .open-btn.disabled{border-color:var(--border);color:var(--muted)}
@@ -1020,6 +1041,14 @@
     <div class="sidebar-logo">
       <a class="back-home" href="https://kevmcg1.github.io/"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 8H2M7 3L2 8l5 5"/></svg><span>Home</span></a>
       <h2 class="logo-mark" aria-label="Portfolio"><span class="logo-bar" aria-hidden="true"></span><span aria-hidden="true">Portfolio</span></h2>
+    </div>
+
+    <div class="sf" id="sf" role="search">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M416 208c0 45.9-14.9 88.3-40 122.700L502.600 457.400c12.500 12.500 12.500 32.800 0 45.300s-32.800 12.500-45.300 0L330.700 376c-34.400 25.200-76.800 40-122.700 40C93.100 416 0 322.900 0 208S93.100 0 208 0S416 93.100 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg>
+      <input type="search" placeholder="Search projects" aria-label="Search projects" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <kbd aria-hidden="true">/</kbd>
+      <button type="button" aria-label="Clear the search"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      <span class="sf-say" role="status" aria-live="polite"></span>
     </div>
 
     <nav class="filter-section" aria-label="Category">
@@ -1087,6 +1116,7 @@
       <div class="empty-icon">◈</div>
       <div class="empty-title">No Projects Found</div>
       <div class="empty-sub">Adjust filters to see results</div>
+      <button type="button" class="sf-back">Show all projects</button>
     </div>
   </main>
 <div id="big" role="dialog" aria-label="Clip on the whole screen" aria-hidden="true"><video muted loop playsinline disablepictureinpicture></video><button type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Close</button></div>
@@ -1143,11 +1173,11 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-001',
       name: 'Insert Master',
+      find: 'insert decoder builder carbide cnmg dnmg wnmg vnmg tnmg iso ansi code turning lathe holder chipbreaker grade',
       cat: 'web_apps',
       status: 'wip',
       url: 'https://kevmcg1.github.io/insert-master/',
       desc: 'Insert Decoder & Builder — a tool for working with machining inserts.',
-      tags: ['Web App', 'Tool'],
       previewVideo: '/previews/insert-master-preview.mp4',
       updated: 'Mar 2026',
       laptopCompat: true,
@@ -1156,25 +1186,25 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-002',
       name: 'Speeds & Feeds',
+      find: 'speed feed rpm sfm ipm chip load calculator cnc milling turning drilling cutting tool end mill',
       cat: 'web_apps',
       status: 'wip',
       url: 'https://kevmcg1.github.io/speeds-n-feeds/',
       previewVideo: '/previews/speeds-and-feeds-preview.mp4',
       desc: 'Enter your material, tool, and machine parameters to get instant feed rate and spindle speed recommendations.',
-      tags: ['CNC', 'Calculator', 'Milling', 'Turning'],
       updated: 'Mar 2026',
       laptopCompat: true,
       mobileCompat: true,
     },
     {
       id: 'PROJ-003',
-      name: 'Speed Programmer',
+      name: 'Speed Coder',
+      find: 'gcode programmer programming cnc fanuc haas writer generator mill lathe',
       cat: 'web_apps',
       status: 'wip',
       url: 'https://kevmcg1.github.io/speed-coder/',
       previewVideo: '/previews/speed-programmer-preview.mp4',
       desc: 'Quick programmer for those who are beginners to manual programming, or really just need g-code fast.',
-      tags: ['Web App', 'Tool'],
       updated: 'Mar 2026',
       laptopCompat: true,
       mobileCompat: false,
@@ -1182,12 +1212,13 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-004',
       name: 'Car Thing',
+      find: 'car driving drive racing vehicle simulator 3d game',
       cat: 'games',
       status: 'complete',
       url: 'https://kevmcg1.github.io/car-thing/',
       previewVideo: '/previews/car-thing-preview.mp4',
       desc: 'Low poly car simulator. Nothing really special to it.',
-      tags: ['Featured', 'Web App'],
+      tags: ['Featured'],
       previewScene: 'car',
       updated: 'Apr 2026',
       laptopCompat: true,
@@ -1196,12 +1227,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-005',
       name: 'Dial Caliper',
+      find: 'caliper vernier measure measuring inspection reading practice shop tool',
       cat: 'web_apps',
       status: 'retired',
       url: 'https://kevmcg1.github.io/dial-caliper/',
       previewVideo: '/previews/dial-caliper-preview.mp4',
       desc: 'Dial caliper simulator to help those new in machining with an interactive assistant.',
-      tags: ['Web App', 'Tool'],
       updated: 'Apr 2026',
       laptopCompat: true,
       mobileCompat: true,
@@ -1209,12 +1240,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-006',
       name: 'Micrometer',
+      find: 'micrometer mic thousandths tenths vernier measure measuring inspection reading practice shop tool',
       cat: 'web_apps',
       status: 'retired',
       url: 'https://kevmcg1.github.io/micrometer/',
       previewVideo: '/previews/micrometer-preview.mp4',
       desc: 'Micrometer simulator to help those new in machining with an interactive assistant.',
-      tags: ['Web App', 'Tool'],
       updated: 'Apr 2026',
       laptopCompat: true,
       mobileCompat: false,
@@ -1222,12 +1253,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-007',
       name: 'Reminders',
+      find: 'reminder todo to do list tasks notes notification calendar alarm schedule',
       cat: 'web_apps',
       status: 'complete',
       url: 'https://kevmcg1.github.io/reminders/',
       previewVideo: '/previews/reminders-preview.mp4',
       desc: 'Easy reminders app.',
-      tags: ['Web App', 'Tool'],
       updated: 'Jul 2026',
       laptopCompat: true,
       mobileCompat: false,
@@ -1235,11 +1266,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-008',
       name: 'Shop Tool Sim',
+      find: 'caliper micrometer height gage gauge indicator bore depth edge finder comparator measure measuring inspection metrology trainer simulator 3d',
       cat: 'web_apps',
       status: 'complete',
       url: 'https://kevmcg1.github.io/shop-tool-sim/',
       desc: 'For learning about shop tools!',
-      tags: ['Featured', 'Web App', 'Tool'],
+      tags: ['Featured'],
       previewVideo: '/previews/shop-tool-sim-preview.mp4',
       updated: 'Sept 2026',
       laptopCompat: true,
@@ -1248,11 +1280,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-009',
       name: 'Snowboard Game',
+      find: 'snowboarding snow mountain race tricks downhill winter ski 3d game',
       cat: 'games',
       status: 'complete',
       url: 'https://kevmcg1.github.io/snowboard/',
       desc: 'Snowboarding game!',
-      tags: ['Featured', 'Web App'],
+      tags: ['Featured'],
       previewVideo: '/previews/snowboard-preview.mp4',
       updated: 'Sept 2026',
       laptopCompat: true,
@@ -1261,12 +1294,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-010',
       name: 'Triangle Thing',
+      find: 'trig trigonometry angle calculator right triangle geometry sine cosine tangent math',
       cat: 'web_apps',
       status: 'wip',
       url: 'https://kevmcg1.github.io/triangle/',
       previewVideo: '/previews/triangle-preview.mp4',
       desc: 'Drag, type or lock any side or angle and watch every measurement, formula and trig value update live.',
-      tags: ['Web App', 'Tool'],
       updated: 'Oct 2026',
       laptopCompat: true,
       mobileCompat: true,
@@ -1274,12 +1307,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-011',
       name: '3D File to STEP File',
+      find: 'stl obj ply 3mf glb step stp converter convert mesh cad file repair',
       cat: 'web_apps',
       status: 'wip',
       url: 'https://kevmcg1.github.io/3d-to-step/',
       previewVideo: '/previews/3d-to-step-preview.mp4',
       desc: 'Convert STL, OBJ, PLY, 3MF and GLB meshes to STEP in your browser, with automatic repair, undo/redo and a report of what was fixed and where.',
-      tags: ['Web App', 'Tool'],
       updated: 'Oct 2026',
       laptopCompat: true,
       mobileCompat: false,
@@ -1287,12 +1320,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     {
       id: 'PROJ-012',
       name: '3D-Modeler',
+      find: 'cad cam model modeling sketch extrude design solid',
       cat: 'web_apps',
       status: 'dev',
       // no url yet: the buttons are gray and say "Coming soon". To open it up, add  url: 'https://kevmcg1.github.io/3d-modeling/',
       previewVideo: '/previews/3d-modeler-preview.mp4',
       desc: 'Early-access browser 3D CAD and CAM tool.',
-      tags: ['Web App', 'Tool', 'CAD', 'CAM'],
       updated: 'Oct 2026',
       laptopCompat: true,
       mobileCompat: false,
@@ -1327,6 +1360,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     Object.keys(F).forEach(g => F[g].clear());
     document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on'));
     document.querySelectorAll('.drawer-chip.on').forEach(c => c.classList.remove('on'));
+    if (typeof SEARCH === 'object' && SEARCH.place) return SEARCH.clear();
     apply();
   }
 
@@ -1344,13 +1378,14 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     });
     document.querySelectorAll('[data-count]').forEach(el => { el.textContent = n[el.dataset.count] || 0; });
   }
-  function apply() {
+  function apply(quiet) {
     sideCounts();
-    if (window.rebubble) requestAnimationFrame(window.rebubble);
+    if (!quiet && window.rebubble) requestAnimationFrame(window.rebubble);
+    const find = typeof SEARCH === 'object' ? SEARCH : null;
     const cards = document.querySelectorAll('.project-card, .featured-card');
     let vis=0, webApps=0, shopWork=0, games=0, visFeat=0, visReg=0;
     cards.forEach(c => {
-      const ok = (F.cat.size===0 || F.cat.has(c.dataset.cat)) && (F.status.size===0 || F.status.has(c.dataset.status));
+      const ok = (F.cat.size===0 || F.cat.has(c.dataset.cat)) && (F.status.size===0 || F.status.has(c.dataset.status)) && (!find || find.shows(c.dataset.id));
       c.classList.toggle('hide', !ok);
       if (ok) {
         vis++;
@@ -1782,9 +1817,11 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       v.src = files(c.p, light)[0]; if (c.at) v.currentTime = c.at;
       c.img.after(v); return v;
     }
+    let next = 0;                      // when the next clip may start
+    const run = c => { c.due = 0; if (!c.on || held || document.hidden) return; if (!c.video) c.video = load(c); const r = c.video.play(); if (r) r.catch(() => {}); };
     function sync(c) {
       if (!started) return;
-      if (c.on && !held && !document.hidden && !REDUCED) { if (!c.video) c.video = load(c); const r = c.video.play(); if (r) r.catch(() => {}); }
+      if (c.on && !held && !document.hidden && !REDUCED) { const now = performance.now(), t = Math.max(now, next); if (c.due) return; next = t + 110; if (t - now < 4) run(c); else c.due = setTimeout(run, t - now, c); }
       else if (c.video) c.host.querySelectorAll('.pv-video').forEach(v => v.pause());
     }
     let chances = 1;
@@ -1818,7 +1855,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     }, 4000);
     document.addEventListener('visibilitychange', () => cards.forEach(sync));
 
-    return { mount, watch, still,
+    return { mount, watch, still, quiet(ms) { next = Math.max(next, performance.now() + ms); },
       hold(on) { held = on; cards.forEach(sync); },
       open(v, p) { const list = files(p, slowNet); v.onerror = () => { list.shift(); if (list.length) v.src = list[0]; }; v.src = list[0]; },      // the details panel
       show(host, on) { const c = host.__clip; if (c && c.on !== on) { c.on = on; sync(c); } } };
@@ -2080,23 +2117,32 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   })();
 
   (function detailsSidebar(){
-    const info = document.getElementById('info');
+    const info = document.getElementById('info'), body = document.getElementById('infoBody');
+    const STEP = { dev: 1, wip: 2, complete: 3, retired: 3 }, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const ICON = {                                                                                             // Font Awesome Free: laptop, mobile-screen-button
+      Computer: '<svg viewBox="0 0 640 512" aria-hidden="true"><path d="M128 32C92.7 32 64 60.7 64 96V352h64V96H512V352h64V96c0-35.3-28.7-64-64-64H128zM19.2 384C8.6 384 0 392.6 0 403.2C0 445.6 34.4 480 76.8 480H563.2c42.4 0 76.8-34.4 76.8-76.8c0-10.6-8.6-19.2-19.2-19.2H19.2z"/></svg>',
+      Phone: '<svg viewBox="0 0 384 512" aria-hidden="true"><path d="M16 64C16 28.7 44.7 0 80 0H304c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H80c-35.3 0-64-28.7-64-64V64zM224 448a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zM304 64H80V384H304V64z"/></svg>' };
+    let now = '', later = 0;
     const show = card => {
+      if (info.classList.contains('open') && now === card.dataset.id) return;
+      const swap = info.classList.contains('open') && !calm.matches; now = card.dataset.id; clearTimeout(later);
+      if (!swap) return fill(card);
+      body.classList.add('sw'); later = setTimeout(() => { fill(card); body.classList.remove('sw'); }, 150);
+    };
+    const fill = card => {
       const p = DATA.find(d => d.id === card.dataset.id);
-      const tags = (p.tags || []).filter(t => t !== 'Featured').join(', ');
-      const rel = (k, ok) => row(ok ? 'Made for' : 'Not intended for, yet', `<i class="dot" style="background:${ok ? STATUS_COLOR.complete : STATUS_COLOR.wip}"></i>${k}`);
-      const row = (k, v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
-      document.getElementById('infoBody').innerHTML = `
-        <div class="ih"><small>${CAT_LABEL[p.cat]}</small><h2>${p.name}</h2><p>${p.desc}</p></div>
+      const step = STEP[p.status] || 1;
+      const dev = (k, ok) => `<li class="${ok ? 'ok' : 'no'}" style="--dc:${ok ? STATUS_COLOR.complete : STATUS_COLOR.wip}"><small>${ok ? 'Made for' : 'Not intended for, yet'}</small><i class="ic">${ICON[k]}</i><span>${k}</span></li>`;
+      body.innerHTML = `
+        <div class="ih"><small>${CAT_LABEL[p.cat]}<i></i>${p.id}</small><h2>${p.name}</h2><p>${p.desc}</p></div>
         ${p.previewVideo ? `<div class="ivw"><video class="iv" poster="${Clips.still(p)}" autoplay muted loop playsinline disablepictureinpicture></video><button type="button" class="ivb"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z"/></svg>Full screen</button></div>` : ''}
-        <section><h3>Details</h3>${row('Status', `<i class="dot" style="background:${STATUS_COLOR[p.status] || '#8a8a9a'}"></i>${STATUS_LABEL[p.status]}`)}${row('Updated', p.updated)}${row('Project', p.id)}</section>
-        <section><h3>Devices</h3>${rel('Computer', p.laptopCompat)}${rel('Phone', p.mobileCompat)}</section>
-        ${tags ? `<section><h3>Tags</h3><div class="tg">${tags.split(', ').map(t => `<span>${t}</span>`).join('')}</div></section>` : ''}
+        <section class="sg" style="--sc:${STATUS_COLOR[p.status] || '#8a8a9a'}"><div class="sh"><b><i class="dot"></i>${STATUS_LABEL[p.status]}</b><span>Updated ${p.updated}</span></div><ol aria-label="How far the project is">${['Development', 'Alpha', 'Stable'].map((t, i) => `<li style="--n:${i}" class="${i < step ? 'on' : ''}${i === step - 1 && p.status !== 'retired' ? ' now' : ''}">${t}</li>`).join('')}</ol></section>
+        <ul class="dv" aria-label="Works on">${dev('Computer', p.laptopCompat)}${dev('Phone', p.mobileCompat)}</ul>
         <div class="if">${p.url ? `<a class="open-btn" href="${p.url}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Open project</a>` : '<button type="button" class="open-btn disabled" disabled aria-disabled="true">Coming soon</button>'}</div>`;
-      info.classList.add('open');
+      [...body.children].forEach((e, i) => e.style.setProperty('--i', i)); body.scrollTop = 0; info.classList.add('open');
       const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.muted = true; Clips.open(iv, p); const pl = iv.play(); if (pl && pl.catch) pl.catch(() => {}); iv.parentElement.addEventListener('click', () => Big.open(p, iv)); }
     };
-    const hide = () => { info.classList.remove('open'); const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.onerror = null; iv.pause(); iv.removeAttribute('src'); iv.load(); } };
+    const hide = () => { clearTimeout(later); body.classList.remove('sw'); now = ''; info.classList.remove('open'); const iv = document.querySelector('#infoBody .iv'); if (iv) { iv.onerror = null; iv.pause(); iv.removeAttribute('src'); iv.load(); } };
     document.addEventListener('click', e => {
       if (info.contains(e.target) || e.target.closest('#big')) return;
       const card = e.target.closest('.featured-card');
@@ -2137,7 +2183,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 #xmHero .l{display:inline-block}
 #xmHero p{margin-top:14px;font-size:clamp(15px,2.4cqw,19px);color:var(--muted)}
 #xmBar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
-#xmBar button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:140px;height:42px;padding:0 16px;background:transparent;color:#f6f1e7;border:1px solid rgba(246,241,231,.35);border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,transform .2s ease}
+#xmBar button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:140px;height:42px;padding:0 16px;background:transparent;color:#f6f1e7;border:1px solid rgba(246,241,231,.35);border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,background-color .25s ease,color .2s ease,transform .2s ease}
 #xmBar button:hover{border-color:#f6f1e7}#xmBar button:active{transform:scale(.96)}
 #xmBar button[aria-pressed="true"]{border-color:var(--accent)}
 #xmScene{display:block;width:100%;height:clamp(96px,20cqw,190px);margin-top:6px}
@@ -2412,7 +2458,8 @@ window.rebubble = function () {
   }
   addEventListener('wheel', e => {
     if (innerWidth <= 768 || e.ctrlKey || main.contains(e.target)) return;
-    const box = e.target.closest && e.target.closest('#info, .sidebar');
+    if (e.target.closest && e.target.closest('#big')) return;
+    const box = e.target.closest && (e.target.closest('#info') ? document.getElementById('infoBody') : e.target.closest('.sidebar'));
     if (box && (e.deltaY > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0)) return;
     e.preventDefault();
     left += e.deltaY * (e.deltaMode === 1 ? 32 : 1);
@@ -2425,7 +2472,7 @@ window.rebubble = function () {
 t-c{visibility:hidden}
 t-c.on{visibility:visible}
 /* nothing that carries text slides, scales or fades */
-.main-header,.tag-bar,.result-count,.featured,.more-grid,.stats,.featured-card,.featured-card .fc-body,.featured-card .open-btn,.project-card,.atag{animation:none!important;opacity:1!important}
+.main-header,.tag-bar,.result-count,.featured,.more-grid,.stats,.featured-card .fc-body,.featured-card .open-btn,.project-card,.atag{animation:none!important;opacity:1!important}html body .featured-card{animation:none!important;opacity:1}
 .featured-card{will-change:auto!important}
 </style>
 <script>
@@ -2471,7 +2518,7 @@ t-c.on{visibility:visible}
     transform:none!important;visibility:visible!important;border-left:1px solid transparent;background:var(--surface);
     transition:width .32s cubic-bezier(.22,.8,.25,1),border-color .32s ease!important}
   html body .page #info.open{width:min(360px,34vw)!important;min-width:0;border-left-color:var(--border);overflow-y:auto}
-  html body .page #info #infoBody{width:min(360px,34vw);box-sizing:border-box;padding:64px 24px 0}
+  html body .page #info #infoBody{width:min(360px,34vw);box-sizing:border-box;padding:16px 24px 0}
   html body .page #info #infoBody .if{padding-bottom:20px}
   html body .page #info #infoClose{top:16px!important;right:16px!important}
 }
@@ -2553,10 +2600,14 @@ html[data-tilt="on"] .featured-card:hover,html[data-tilt="on"] .project-card[hre
 @media (max-width:768px){
   html body #info{top:0!important;bottom:0!important;height:100vh;height:100dvh;width:100%!important;max-width:100%;transform:translateX(100%);border-left:0}
   html body #info.open{transform:none}
-  html body #info #infoBody{padding:calc(64px + env(safe-area-inset-top,0px)) 24px 0}
+  html body #info #infoBody{padding:calc(16px + env(safe-area-inset-top,0px)) 24px 0}
   html body #info #infoClose{top:calc(16px + env(safe-area-inset-top,0px))!important}
   html body #info #infoBody .if{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
+/* only the content of the panel scrolls: the Close button stays where it is, and the scrollbar does not cover the edge of the content */
+html body #info,html body .page #info.open{overflow:hidden}
+html body #info #infoBody{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.45) transparent}
+html body #info #infoClose{z-index:1;background:var(--surface,#111114)}
 @font-face{font-family:'Limelight';font-style:normal;font-weight:400;font-display:swap;src:url(hfonts/limelight-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Libre Baskerville';font-style:normal;font-weight:700;font-display:swap;src:url(hfonts/libre-baskerville-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Pacifico';font-style:normal;font-weight:400;font-display:swap;src:url(hfonts/pacifico-latin-400-normal.woff2) format('woff2')}
@@ -2662,5 +2713,157 @@ html[data-season]:not([data-season="christmas"])::before{content:"";position:fix
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html body #info.open{will-change:transform}
 </style>
+<style id="search-css">
+/* search field: in the left column, on phones a second row of the top bar */
+.sf{position:relative;display:flex;align-items:center;height:40px;border:1px solid var(--border);border-radius:8px;color:var(--muted);transition:border-color .25s ease,color .25s ease,background-color .25s ease}
+@media(min-width:769px){html[data-tilt="on"] .sf{border-radius:2px;border-color:rgba(255,255,255,.2);background-color:rgba(36,36,43,.7)}}
+.sf svg{width:14px;height:14px;fill:currentColor;flex:none}
+.sf>svg{margin:0 0 0 12px;pointer-events:none}
+.sf input{flex:1;min-width:0;height:100%;padding:0 38px 0 10px;border:0;outline:0;background:none;color:var(--text);font:500 13.5px Inter,sans-serif;-webkit-appearance:none;appearance:none;border-radius:0}
+.sf input::placeholder{color:var(--muted);opacity:1;transition:opacity .25s ease}
+.sf input:focus::placeholder{opacity:.55}
+.sf input::-webkit-search-cancel-button,.sf input::-webkit-search-decoration{display:none;-webkit-appearance:none}
+.sf:focus-within,html[data-tilt="on"] .sf:focus-within{border-color:rgba(var(--accent-rgb),.85);color:var(--text)}
+@media(hover:hover){.sf:hover:not(:focus-within),html[data-tilt="on"] .sf:hover:not(:focus-within){border-color:rgba(255,255,255,.38)}}
+.sf button{position:absolute;right:4px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border:1px solid transparent;border-radius:6px;background:none;color:var(--muted);cursor:pointer;opacity:0;visibility:hidden;transform:scale(.7);transition:opacity .2s ease,transform .2s ease,color .2s ease,border-color .2s ease,visibility 0s .2s}
+.sf.has button{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .2s ease,color .2s ease,border-color .2s ease,visibility 0s}
+.sf button:focus-visible{outline:0;border-color:var(--text);color:var(--text)}
+@media(hover:hover){.sf button:hover{color:var(--text);border-color:var(--border)}}
+.sf kbd{position:absolute;right:9px;top:50%;width:20px;height:20px;margin-top:-10px;display:grid;place-items:center;border:1px solid var(--border);border-radius:4px;font:500 11px Inter,sans-serif;color:var(--muted);pointer-events:none;transition:opacity .2s ease}
+.sf:focus-within kbd,.sf.has kbd{opacity:0}
+.sidebar .sf{flex:none;margin-top:-6px}
+.sf-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sidebar.finding .clear-btn{opacity:1!important;pointer-events:auto!important}
+.empty.finding{padding:9vh 20px;min-height:100vh;box-sizing:border-box}
+.empty.finding .empty-icon,.empty.finding .empty-sub{display:none}
+.empty.finding .empty-title{font:600 18px/1.5 Inter,sans-serif;text-transform:none;letter-spacing:0;color:var(--text);overflow-wrap:anywhere}
+.empty .sf-back{display:none;margin:18px auto 0;height:40px;padding:0 18px;border:1px solid var(--border);border-radius:8px;background:none;color:var(--text);font:600 13px Inter,sans-serif;cursor:pointer;transition:border-color .2s ease,color .2s ease}
+.empty.finding .sf-back{display:inline-block}
+.empty .sf-back:focus-visible{outline:0;border-color:var(--accent)}
+@media(hover:hover){.empty .sf-back:hover{border-color:var(--accent)}}
+.empty.finding.show{animation:sfIn .3s ease backwards}
+@keyframes sfIn{from{opacity:0}}
+@media(max-width:768px){
+  .mobile-bar{flex-wrap:wrap;gap:12px;padding:12px 16px}
+  .mobile-bar .sf{flex:1 0 100%;height:42px}
+  .mobile-bar .sf input{font-size:16px}   /* smaller letters would make an iPhone zoom in */
+  .mobile-bar .sf kbd{display:none}
+  .mobile-bar .sf button{width:38px;height:38px;margin-top:-19px;right:1px}
+  html body #xmHero{scroll-margin-top:126px}
+}
+@media(prefers-reduced-motion:reduce){.sf,.sf *,.empty{transition:none!important;animation:none!important}}
+</style>
+<script id="search-js">
+/* Search that forgives typos (owner, 2026-12-28 07:29). FIND is pure: FIND.run("spede coder", DATA) gives the matching projects, best first. */
+const FIND = (() => {
+  const STOP = new Set('a an and app apps for from in is it me my of on or show that the this to with find search project projects'.split(' '));
+  const flat = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  /* fewest wrong, missing, extra or swapped letters between what was typed and the start of a word (or the whole word) */
+  function miss(q, w, max) {
+    const n = q.length, m = Math.min(w.length, n + max); let p2 = null, p1 = Array.from({ length: m + 1 }, (_, j) => j);
+    for (let i = 1; i <= n; i++) {
+      const row = [i]; let low = i;
+      for (let j = 1; j <= m; j++) {
+        let v = Math.min(p1[j] + 1, row[j - 1] + 1, p1[j - 1] + (q[i - 1] === w[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && q[i - 1] === w[j - 2] && q[i - 2] === w[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        row.push(v); if (v < low) low = v;
+      }
+      if (low > max) return 99; p2 = p1; p1 = row;
+    }
+    return Math.min(...p1);
+  }
+  /* how many wrong letters a typed word may have; loose = second try, when the first one found nothing */
+  const free = (n, loose) => n < 3 ? 0 : n < 4 ? +loose : n < 6 ? 1 + loose : n < 9 ? 2 : 3;
+  const stems = q => [q, ...(q.length > 3 && q.endsWith('s') ? [q.slice(0, -1)] : []), ...(q.length > 5 && q.endsWith('ing') ? [q.slice(0, -3)] : [])];
+  const cache = new Map();
+  function words(p) {
+    if (cache.has(p)) return cache.get(p);
+    const L = [], add = (s, k) => { const W = flat(s).split(' ').filter(Boolean); W.forEach(w => L.push([w, k])); for (let i = 0; i + 1 < W.length; i++) L.push([W[i] + W[i + 1], k]); if (W.length > 2) L.push([W.join(''), k]); };
+    add(p.name, 3); add(p.find || '', 2); add((typeof CAT_LABEL === 'object' && CAT_LABEL[p.cat]) || '', 1.5); add((typeof STATUS_LABEL === 'object' && STATUS_LABEL[p.status]) || '', 1.5); add(p.id + ' ' + parseInt(p.id.slice(5), 10), 1.5);
+    flat(p.desc).split(' ').forEach(w => L.push([w, 1])); cache.set(p, L); return L;
+  }
+  /* the best place of one typed word in one project: [points, wrong letters] */
+  function best(q, L, loose) {
+    const f = free(q.length, loose), S = stems(q); let v = 0, miss_ = 99, also = 0;
+    for (const [w, k] of L) {
+      let d = S.some(x => w.startsWith(x)) ? 0 : 99;
+      if (d && f && (k >= 2 || loose)) { d = miss(q, w, f); if (!loose && q.length < 6 && q[0] !== w[0] && q[0] !== w[1]) d = 99; }
+      if (d > f) continue; if (!d) also++;
+      const x = k * 100 - d * 30 - Math.min(20, Math.max(0, w.length - q.length) * 1.5) + (w === q ? 15 : 0);
+      if (d < miss_ || (d === miss_ && x > v)) { v = x; miss_ = d; }
+    }
+    return [v + Math.min(4, also) * 3, miss_];
+  }
+  function pass(Q, all, DATA, loose) {
+    const LL = DATA.map(words), hit = Q.map(q => LL.map(L => best(q, L, loose))), least = hit.map(h => Math.min(...h.map(x => x[1])));   // a word that is there without a mistake finds only the places without a mistake
+    const whole = Q.length > 1 || all !== Q[0] ? LL.map(L => best(all, L.filter(x => x[1] === 3), loose)) : null, wl = whole && Math.min(...whole.map(x => x[1]));
+    return DATA.map((p, i) => {
+      let sum = 0, lost = 0; Q.forEach((q, j) => { const [v, d] = hit[j][i]; if (d < 99 && d <= least[j]) sum += v; else lost++; });
+      let v = lost > (loose && Q.length > 2 ? 1 : 0) ? 0 : sum / Q.length; if (whole && whole[i][1] < 99 && whole[i][1] <= wl) v = Math.max(v, whole[i][0]);
+      return { p, v, i };
+    }).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.i - b.i);
+  }
+  /* null = nothing typed, every project; [] = nothing fits */
+  function run(text, DATA) {
+    let Q = flat(text).split(' ').filter(Boolean); if (!Q.length) return null;
+    const all = Q.join(''), K = Q.filter((w, i) => !STOP.has(w) || (Q.length === 1 && i === 0)); if (K.length) Q = K;
+    let r = pass(Q, all, DATA, false); if (!r.length) r = pass(Q, all, DATA, true);
+    return r.map(x => x.p);
+  }
+  return { run, miss };
+})();
+/* the search field: results while typing. Cards that stay glide to their new place, new ones come in like after a filter, the others fade away. */
+var SEARCH = (() => {
+  const box = document.getElementById('sf'), input = box.querySelector('input'), side = document.querySelector('.sidebar'), bar = document.getElementById('mobileBar'), main = document.querySelector('.main'), grid = document.getElementById('featuredGrid'), sec = document.getElementById('featured'), empty = document.getElementById('empty'), say = box.querySelector('.sf-say');
+  const narrow = matchMedia('(max-width:768px)'), calm = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 130;
+  const S = { on: false, place: null, shows: id => !S.place || S.place.has(id), clear };
+  const home = () => { const at = document.activeElement === input; if (narrow.matches) bar.appendChild(box); else side.insertBefore(box, side.querySelector('.filter-section')); if (at) input.focus({ preventScroll: true }); };
+  home(); narrow.addEventListener('change', home);
+  const cards = () => [...grid.children], stays = c => S.shows(c.dataset.id) && (!F.cat.size || F.cat.has(c.dataset.cat)) && (!F.status.size || F.status.has(c.dataset.status));
+  const eye = () => narrow.matches ? document.scrollingElement : main;
+  let goes = 0, tidy = 0, back = 0; empty.dataset.t = empty.querySelector('.empty-title').textContent;
+  function change() {
+    const text = input.value, hits = FIND.run(text, DATA); clearTimeout(goes); box.classList.toggle('has', !!text);
+    S.place = hits && new Map(hits.map((p, i) => [p.id, i]));
+    const gone = cards().filter(c => !c.classList.contains('hide') && !stays(c));
+    cards().forEach(c => { if (c._go && stays(c)) { c._go.cancel(); c._go = null; } });
+    if (calm.matches || !gone.length) return move();
+    gone.forEach(c => { if (!c._go) c._go = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT, easing: 'ease-out', fill: 'forwards' }); });
+    goes = setTimeout(move, OUT);
+  }
+  function move() {
+    const on = !!S.place, el = eye(), was = new Map(); clearTimeout(tidy);
+    for (const c of cards()) if (!c.classList.contains('hide')) was.set(c, c.getBoundingClientRect());
+    if (on && !S.on) back = el.scrollTop;
+    sec.style.minHeight = Math.max(sec.offsetHeight, innerHeight) + 'px';        // the page keeps its height until it stands at the results, so nothing jumps
+    for (const c of cards()) { if (c._go) { c._go.cancel(); c._go = null; } if (c._to) { c._to.cancel(); c._to = null; } c.style.order = on ? S.place.get(c.dataset.id) ?? 99 : ''; }
+    S.on = on; Clips.quiet(calm.matches ? 0 : 480); apply(true); side.classList.toggle('finding', on); empty.classList.toggle('finding', on);
+    if (on) empty.querySelector('.empty-title').textContent = 'Nothing found for \u201c' + input.value.trim() + '\u201d'; else if (empty.dataset.t) empty.querySelector('.empty-title').textContent = empty.dataset.t;
+    const seen = cards().filter(c => !c.classList.contains('hide')).sort((a, b) => a.style.order - b.style.order); let fresh = 0;
+    const now = new Map(seen.map(c => [c, c.getBoundingClientRect()])), to = (seen.length ? sec : empty).getBoundingClientRect().top, up = bar.offsetHeight, from = el.scrollTop;      // all sizes are read before anything is changed, else the browser lays the page out again for every card
+    if (!calm.matches) for (const c of seen) {
+      const b = now.get(c), inside = r => r.bottom > 0 && r.top < innerHeight; let a = was.get(c); if (a && !inside(a)) { if (!inside(b)) continue; if (Math.abs(a.top - b.top) > innerHeight) a = null; }      // never seen: nothing to do; from far away: it comes in like a new one
+      if (a) { const x = a.left - b.left, y = a.top - b.top; if (Math.abs(x) + Math.abs(y) > .5) c._to = c.animate([{ translate: x + 'px ' + y + 'px' }, { translate: '0px 0px' }], { duration: 380, easing: 'cubic-bezier(.22,.8,.25,1)' }); }
+      else { const t = { duration: 420, delay: 30 + Math.min(fresh++, 8) * 60, fill: 'backwards' }, v = c.querySelector('.fc-preview'); c.animate([{ opacity: 0, visibility: 'hidden' }, { opacity: .01, visibility: 'visible', offset: .01 }, { opacity: 1, visibility: 'visible' }], t);      // not painted before its turn: one picture a time goes to the graphics card
+        if (v) v.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { ...t, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+    }
+    const top = on ? from + to - (narrow.matches ? up + 14 : 28) : back;
+    el.scrollTo({ top: Math.max(0, top), behavior: calm.matches ? 'instant' : 'smooth' });
+    tidy = setTimeout(() => { sec.style.minHeight = S.on ? '100vh' : ''; }, 900);
+    say.textContent = on ? seen.length + (seen.length === 1 ? ' project found' : ' projects found') : '';
+    S.first = seen[0] || null;
+  }
+  function clear(quiet) { if (!input.value && !S.place) return; input.value = ''; if (quiet) { S.place = null; box.classList.remove('has'); } else change(); }
+  input.addEventListener('input', change);
+  box.querySelector('button').addEventListener('click', () => { clear(); input.focus({ preventScroll: true }); });
+  empty.querySelector('.sf-back').addEventListener('click', () => { clearAll(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); if (input.value) clear(); else input.blur(); }
+    if (e.key === 'Enter') { e.preventDefault(); if (narrow.matches) input.blur(); else if (S.on && S.first) S.first.click(); }
+  });
+  addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || narrow.matches) return; e.preventDefault(); input.focus({ preventScroll: true }); input.select(); });
+  return S;
+})();
+</script>
 </body>
 </html>
