@@ -2084,13 +2084,13 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     const show = card => {
       const p = DATA.find(d => d.id === card.dataset.id);
       const tags = (p.tags || []).filter(t => t !== 'Featured').join(', ');
-      const done = p.status === 'complete' || p.status === 'retired', yes = ok => done && ok ? `<i class="dot" style="background:${STATUS_COLOR.complete}"></i>Stable release` : `<i class="dot" style="background:${STATUS_COLOR.wip}"></i>Early access`;   // finished and made for it, or still being worked on
+      const rel = (k, ok) => row(ok ? 'Made for' : 'Not intended for, yet', `<i class="dot" style="background:${ok ? STATUS_COLOR.complete : STATUS_COLOR.wip}"></i>${k}`);
       const row = (k, v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
       document.getElementById('infoBody').innerHTML = `
         <div class="ih"><small>${CAT_LABEL[p.cat]}</small><h2>${p.name}</h2><p>${p.desc}</p></div>
         ${p.previewVideo ? `<div class="ivw"><video class="iv" poster="${Clips.still(p)}" autoplay muted loop playsinline disablepictureinpicture></video><button type="button" class="ivb"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z"/></svg>Full screen</button></div>` : ''}
         <section><h3>Details</h3>${row('Status', `<i class="dot" style="background:${STATUS_COLOR[p.status] || '#8a8a9a'}"></i>${STATUS_LABEL[p.status]}`)}${row('Updated', p.updated)}${row('Project', p.id)}</section>
-        <section><h3>Release</h3>${row('Computer', yes(p.laptopCompat))}${row('Phone', yes(p.mobileCompat))}</section>
+        <section><h3>Devices</h3>${rel('Computer', p.laptopCompat)}${rel('Phone', p.mobileCompat)}</section>
         ${tags ? `<section><h3>Tags</h3><div class="tg">${tags.split(', ').map(t => `<span>${t}</span>`).join('')}</div></section>` : ''}
         <div class="if">${p.url ? `<a class="open-btn" href="${p.url}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Open project</a>` : '<button type="button" class="open-btn disabled" disabled aria-disabled="true">Coming soon</button>'}</div>`;
       info.classList.add('open');
