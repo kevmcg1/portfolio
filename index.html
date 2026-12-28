@@ -2656,5 +2656,10 @@ html[data-season]:not([data-season="christmas"])::before{content:"";position:fix
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-season']});
   sync();
 })();</script>
+<style id="letters">
+/* the letters of the details panel keep one look while it slides in, at rest and while it slides out (they switched from soft to sharp edges the moment it stopped); phones may not blow up single lines */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html body #info.open{will-change:transform}
+</style>
 </body>
 </html>
