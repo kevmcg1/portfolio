@@ -48,6 +48,7 @@
     }
     var now = new Date();
     try { var dq = new URLSearchParams(location.search).get('date'); if (/^\d{4}-\d{2}-\d{2}$/.test(dq)) { var dp = dq.split('-'); now = new Date(+dp[0], +dp[1] - 1, +dp[2]); } } catch (e) {}   // ?date=2027-02-14 previews any day
+    window.SEASONS = { now: now, on: seasonFor };      // for the holiday themes panel
     var s = seasonFor(now);
     try {
       var q = new URLSearchParams(location.search).get('season');
@@ -1000,6 +1001,7 @@
   <!-- MOBILE TOP BAR -->
   <div class="mobile-bar" id="mobileBar">
     <div class="mobile-logo">Project <span>Registry</span></div>
+    <button type="button" class="hol-btn" aria-label="Holiday themes and their dates"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M96 32V64H48C21.5 64 0 85.500 0 112v48H448V112c0-26.500-21.500-48-48-48H352V32c0-17.700-14.300-32-32-32s-32 14.300-32 32V64H160V32c0-17.700-14.300-32-32-32S96 14.300 96 32zM448 192H0V464c0 26.500 21.500 48 48 48H400c26.500 0 48-21.500 48-48V192z"/></svg></button>
     <button class="filter-toggle-btn" id="filterToggleBtn" onclick="openDrawer()">
       <span class="ftb-dot"></span>Filters
     </button>
@@ -2007,8 +2009,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   /* ── Seasonal banner + floating decorations (only while a season is active) ── */
   (function seasonFx() {
     const season = document.documentElement.getAttribute('data-season-name');
-    if (!season) return;
-    const T = {
+    const T = (window.HOLIDAY_LOOKS = {
       newyear: { text: "<b>Happy New Year</b> · cheers to a great one", icon: "<svg viewBox=\"0 0 640 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M155.6 17.3C163 3 179.9-3.6 195 1.9l125 45.6 125-45.6c15.1-5.5 32 1.1 39.4 15.4l78.8 152.9c28.8 55.8 10.3 122.3-38.5 156.6l31.3 86.2 41-15c16.6-6 35 2.5 41 19.1s-2.5 35-19.1 41c-47.4 17.3-94.8 34.5-142.2 51.8-16.6 6.1-35-2.5-41-19.1s2.5-35 19.1-41l41-15-31.3-86.2c-59.4 5.2-116.2-33.9-130-95.2l-14.6-64.7-14.6 64.7c-13.8 61.3-70.6 100.4-130 95.2l-31.3 86.2 41 15c16.6 6.1 25.2 24.4 19.1 41s-24.4 25.2-41 19.1c-47.4-17.3-94.8-34.6-142.2-51.8-16.6-6.1-25.2-24.4-19.1-41S26.3 392 42.9 398l41 15 31.3-86.2C66.5 292.5 48.1 226 76.9 170.2L155.6 17.3zm44 54.4l-27.2 52.8 89.2 32.5 13.1-57.9-75.1-27.4zm240.9 0l-75.1 27.4 13.1 57.9 89.2-32.5-27.2-52.8z\"/></svg>" },
       mlk: { text: "<b>Martin Luther King Jr. Day</b> · a day on, not a day off", icon: "<svg viewBox=\"0 0 512 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M496 64c13.2 0 20.7 15.1 12.8 25.6L480 128 480 304c0 79.5-64.5 144-144 144l-112 0-46.3 46.3c-10.4 10.4-26.5 12.4-39.1 4.8L41.5 440.9c-17-10.2-15-35.5 3.4-42.9L160 352C23.8 311.1 7.5 169.8 22 95.7 25.6 77.9 45.3 71.4 61.3 80.2L320 224 320 144c0-44.2 35.8-80 80-80l96 0zm-96 56a24 24 0 1 0 0 48 24 24 0 1 0 0-48zM182.5-9.6c12.4-13.7 33.3-8.9 42.5 7.1l56.4 98.3c-5.8 14.4-9.2 30.1-9.4 46.5L138.1 68c10.1-31.6 27-58.4 44.4-77.6z\"/></svg>" },
       valentines: { text: "<b>Happy Valentine's Day</b> · spread the love", icon: "<svg viewBox=\"0 0 512 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M241 87.1l15 20.7 15-20.7C296 52.5 336.2 32 378.9 32 452.4 32 512 91.6 512 165.1l0 2.6c0 112.2-139.9 242.5-212.9 298.2-12.4 9.4-27.6 14.1-43.1 14.1s-30.8-4.6-43.1-14.1C139.9 410.2 0 279.9 0 167.7l0-2.6C0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1z\"/></svg>" },
@@ -2023,7 +2024,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       veterans: { text: "<b>Veterans Day</b> · thank you for your service", icon: "<svg viewBox=\"0 0 448 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224.3 128L139.7-12.9c-6.5-10.8-20.1-14.7-31.3-9.1L21.8 21.3C9.9 27.2 5.1 41.6 11 53.5L80.6 192.6c-30.1 33.9-48.3 78.5-48.3 127.4 0 106 86 192 192 192s192-86 192-192c0-48.9-18.3-93.5-48.3-127.4L437.6 53.5c5.9-11.9 1.1-26.3-10.7-32.2L340.2-22.1c-11.2-5.6-24.9-1.6-31.3 9.1L224.3 128zm30.8 142.5c1.4 2.8 4 4.7 7 5.1l50.1 7.3c7.7 1.1 10.7 10.5 5.2 16l-36.3 35.4c-2.2 2.2-3.2 5.2-2.7 8.3l8.6 49.9c1.3 7.6-6.7 13.5-13.6 9.9l-44.8-23.6c-2.7-1.4-6-1.4-8.7 0l-44.8 23.6c-6.9 3.6-14.9-2.2-13.6-9.9l8.6-49.9c.5-3-.5-6.1-2.7-8.3l-36.3-35.4c-5.6-5.4-2.5-14.8 5.2-16l50.1-7.3c3-.4 5.7-2.4 7-5.1l22.4-45.4c3.4-7 13.3-7 16.8 0l22.4 45.4z\"/></svg>" },
       thanksgiving: { text: "<b>Happy Thanksgiving</b> · grateful for you", icon: "<svg viewBox=\"0 0 576 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M79.7 234.6c6.2-4.1 14.7-3.4 20.1 2.1l46.1 46.1 6.1 6.7c19.7 23.8 26.3 55 19.2 83.9 31.7-7.7 66.2 1 90.6 25.3l46.1 46.1c6.2 6.2 6.2 16.4 0 22.6l-7.4 7.4c-37.5 37.5-98.3 37.5-135.8 0L134.1 444.3 49.4 529c-9.4 9.4-24.5 9.4-33.9 0-9.4-9.4-9.4-24.6 0-33.9l84.7-84.7-30.5-30.5c-37.5-37.5-37.5-98.3 0-135.7l7.4-7.4 2.5-2.1zm104-104c6.2-4.1 14.7-3.4 20.1 2.1l46.1 46.1 6.1 6.7c19.7 23.8 26.3 55 19.2 83.9 31.7-7.7 66.2 1 90.6 25.3l46.1 46.1c6.2 6.2 6.2 16.4 0 22.6l-7.4 7.4c-37.5 37.5-98.3 37.5-135.8 0l-94.9-94.9c-37.5-37.5-37.5-98.3 0-135.7l7.4-7.4 2.5-2.1zM495.2 15c9.4-9.4 24.6-9.4 34 0 8.8 8.8 9.3 22.7 1.6 32.2L529.2 49 414.7 163.4c7.7 1 15.2 3 22.5 5.9L495.5 111c9.4-9.4 24.6-9.4 34 0 8.8 8.8 9.3 22.7 1.6 32.1l-1.7 1.8-52.7 52.7 39 39c6.2 6.2 6.2 16.4 0 22.6l-7.4 7.4c-37.5 37.5-98.3 37.5-135.8 0l-94.9-94.9c-37.5-37.5-37.5-98.3 0-135.7l7.4-7.4 2.5-2.1c6.2-4.1 14.7-3.4 20.1 2.1l39 39 52.7-52.7c9.4-9.4 24.6-9.4 34 0 8.8 8.8 9.3 22.7 1.6 32.1l-1.7 1.8-58.3 58.3c2.8 7.1 4.7 14.5 5.7 22.1L495.2 15z\"/></svg>" },
       christmas: { text: "<b>Happy Holidays</b> · merry &amp; bright", icon: "<svg viewBox=\"0 0 448 512\" width=\"14\" height=\"14\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M421.8 39.6C452 85.2 456.5 142.9 435.1 192l-165.4 0 41.4-41.4c.8-.8 1.5-1.6 2.2-2.4L421.8 39.6zM268 102.9c-.8 .7-1.6 1.4-2.4 2.2l-28.1 28.1c-25 25-65.5 25-90.5 0s-25-65.5 0-90.5L175 14.6C229.9-40.2 314.5-46.7 376.5-5.6L268 102.9zM125.7 336l80-80 181 0-82.5 82.5 0-2.5-178.5 0zm117 64L141.4 501.3c-25 25-65.5 25-90.5 0s-25-65.5 0-90.5l10.7-10.7 181 0z\"/></svg>" }
-    }[season];
+    })[season];
     if (!T) return;
     const banner = document.getElementById('seasonBanner');
     if (banner) banner.innerHTML = '<span class="sb-ico" aria-hidden="true">' + T.icon + '</span><span>' + T.text + '</span>';
@@ -2863,6 +2864,88 @@ var SEARCH = (() => {
   });
   addEventListener('keydown', e => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || narrow.matches) return; e.preventDefault(); input.focus({ preventScroll: true }); input.select(); });
   return S;
+})();
+</script>
+<style>
+/* Holiday themes panel (owner, 2026-12-28 15:31 EST): the ` key, or the small button on phones, shows every theme with the days it is on */
+@view-transition{navigation:auto}
+#hol{box-sizing:border-box;width:min(760px,calc(100vw - 24px));max-width:none;max-height:min(720px,calc(100dvh - 24px));margin:auto;padding:0;overflow:hidden;color:#f2f3f5;background:#101113;border:1px solid #2b2d31;border-radius:14px;font:400 14px/1.35 Inter,sans-serif;opacity:0;transform:translateY(14px) scale(.985);transition:opacity .24s ease,transform .3s cubic-bezier(.22,.8,.25,1);will-change:opacity,transform}
+#hol[open]{display:flex;flex-direction:column}
+#hol.on{opacity:1;transform:none}
+#hol::backdrop{background:rgba(0,0,0,.66);opacity:0;transition:opacity .24s ease}#hol.on::backdrop{opacity:1}
+#hol *{box-sizing:border-box;font-family:Inter,sans-serif;letter-spacing:0;text-transform:none}
+#hol header{display:flex;align-items:center;gap:12px;padding:16px 16px 14px 20px;border-bottom:1px solid #232529}
+#hol h2{flex:1;margin:0;font-size:17px;font-weight:600;line-height:1.2;color:inherit}
+#hol kbd{display:grid;place-items:center;width:36px;height:36px;padding:9px 0 0;border:1px solid #26282c;border-radius:8px;font-size:22px;line-height:1;color:#a3a7ae}#hol .hx svg{width:14px;height:14px;fill:currentColor}
+#hol .hx,.hol-bar button,#hol .hn{cursor:pointer;color:inherit;background:transparent;border:1px solid #34373c;border-radius:8px;transition:border-color .2s ease,background-color .2s ease,color .2s ease}
+#hol .hx{display:grid;place-items:center;width:36px;height:36px;padding:0;font-size:15px}
+#hol ul{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:14px 16px;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a3d42 transparent}
+#hol li button{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:0 12px;width:100%;min-height:62px;padding:10px 12px;text-align:left;cursor:pointer;color:inherit;background:transparent;border:1px solid #26282c;border-radius:10px;transition:border-color .2s ease,background-color .2s ease}
+#hol .hi{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;color:#f2f3f5;border:1px solid var(--accent);border-radius:9px}
+#hol .hi svg{width:17px;height:17px;fill:currentColor}
+#hol b{align-self:end;font-size:14px;font-weight:600;min-width:0}
+#hol small{grid-column:2;align-self:start;margin-top:2px;font-size:12.5px;color:#a3a7ae}
+#hol em{grid-column:3;grid-row:1/3;font-size:12px;font-style:normal;color:#a3a7ae;white-space:nowrap}
+#hol .today{border-color:#f2f3f5}#hol .today em{padding:4px 9px;color:#f2f3f5;border:1px solid #f2f3f5;border-radius:20px}
+#hol .shown{background:#1a1c1f}
+#hol footer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #232529}
+#hol .hn{flex:1;min-height:42px;padding:8px 12px;font-size:13px;font-weight:500}
+#hol .hn[hidden]{display:none}
+#hol :focus-visible,.hol-bar button:focus-visible{outline:2px solid #f2f3f5;outline-offset:2px}
+@media(hover:hover){#hol li button:hover{background:#17181b;border-color:#5b5f66}#hol .today:hover{border-color:#f2f3f5!important}#hol .hx:hover,#hol .hn:hover,.hol-bar button:hover{border-color:#8b9098;background:#1a1c1f}}
+/* while a theme is being tried out */
+.hol-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:75;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);padding:7px 7px 7px 15px;color:#f2f3f5;background:#101113;border:1px solid #2b2d31;border-radius:12px;font:500 13px/1.25 Inter,sans-serif;transform:translateX(-50%);animation:holBar .4s .25s cubic-bezier(.22,.8,.25,1) backwards}
+.hol-bar span{min-width:0;margin-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hol-bar button{flex:none;min-height:36px;padding:0 12px;font:500 13px/1 Inter,sans-serif;white-space:nowrap}
+@keyframes holBar{from{opacity:0;transform:translate(-50%,16px)}}
+/* the button for phones, beside Filters */
+.hol-btn{display:none;place-items:center;flex:none;width:44px;height:34px;margin:0 8px 0 auto;padding:0;cursor:pointer;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:8px;transition:border-color .2s ease,color .2s ease}
+.hol-btn svg{width:15px;height:15px;fill:currentColor}
+@media(max-width:768px){.hol-btn{display:grid}#hol ul{grid-template-columns:1fr;padding:12px}#hol header{padding:12px 12px 12px 16px}#hol kbd{display:none}#hol footer{padding:12px}.hol-bar span{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){#hol,#hol::backdrop,.hol-bar{transition:none;animation:none}@view-transition{navigation:none}}
+</style>
+<script id="holidays-js">
+/* Holiday themes panel. The days come from the same rules that switch the themes (SEASONS in the head), day by day, so what it says is what visitors get. */
+(() => {
+  const NAME = { newyear: 'New Year', mlk: 'Martin Luther King Jr. Day', valentines: "Valentine's Day", presidents: "Presidents' Day", stpatricks: "St. Patrick's Day", easter: 'Easter', memorial: 'Memorial Day', juneteenth: 'Juneteenth', july4: '4th of July', labor: 'Labor Day', halloween: 'Halloween', veterans: 'Veterans Day', thanksgiving: 'Thanksgiving', christmas: 'Christmas' };
+  const { now, on } = SEASONS, looks = window.HOLIDAY_LOOKS, day = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n), today = on(now);
+  const asked = new URLSearchParams(location.search).get('season') || '', shown = asked === 'off' ? 'off' : NAME[asked] ? asked : '';
+  /* the next days each theme is on, the one that is on now first */
+  function dates() {
+    const out = {}; let a = 0; if (today) while (on(day(a - 1)) === today) a--;
+    for (let last = '', i = a; i < 800 && (Object.keys(out).length < 14 || last); i++) { const n = on(day(i)); if (n && n !== last && !out[n]) out[n] = { from: i, to: i }; else if (n && n === last && out[n].to === i - 1) out[n].to = i; last = n; }
+    return Object.entries(out).sort((x, y) => x[1].from - y[1].from);
+  }
+  const words = ({ from, to }) => { const a = day(from), b = day(to), f = (d, y) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y && { year: 'numeric' }) }), y = a.getFullYear() !== b.getFullYear(); return from === to ? f(a, 1) : f(a, y) + ' to ' + f(b, 1); };
+  const go = season => { const u = new URL(location.href); season ? u.searchParams.set('season', season) : u.searchParams.delete('season'); u.hash = ''; location.assign(u.href); };
+  let box, list, closing;
+  function build() {
+    list = dates(); box = document.createElement('dialog'); box.id = 'hol'; box.setAttribute('aria-labelledby', 'holT');
+    box.innerHTML = `<header><h2 id="holT">Holiday themes</h2><kbd>\`</kbd><button type="button" class="hx" aria-label="Close"><svg viewBox="0 0 384 512" aria-hidden="true"><path d="M342.6 150.600c12.500-12.500 12.500-32.800 0-45.300s-32.800-12.500-45.300 0L192 210.700 86.600 105.400c-12.500-12.500-32.800-12.500-45.300 0s-12.500 32.800 0 45.300L146.700 256 41.400 361.400c-12.500 12.500-12.500 32.800 0 45.300s32.800 12.500 45.300 0L192 301.300 297.400 406.600c12.500 12.500 32.800 12.500 45.300 0s12.500-32.800 0-45.300L237.300 256 342.600 150.600z"/></svg></button></header><ul>${list.map(([n, d]) => {
+      const now = n === today, left = d.from;
+      return `<li><button type="button" data-go="${n}" class="${now ? 'today' : ''}${shown === n ? ' shown' : ''}" aria-label="Preview ${NAME[n]}, ${words(d)}"><span class="hi" data-season="${n}">${looks[n].icon}</span><b>${NAME[n]}</b><small>${words(d)}</small><em>${now ? 'Today' : left === 1 ? 'Tomorrow' : 'In ' + left + ' days'}</em></button></li>`; }).join('')}</ul>
+      <footer><button type="button" class="hn" data-go="off"${shown === 'off' ? ' hidden' : ''}>No theme</button><button type="button" class="hn" data-go=""${shown ? '' : ' hidden'}>Back to today</button></footer>`;
+    document.body.append(box);
+    box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); else if (e.target === box || e.target.closest('.hx')) shut(); });
+    box.addEventListener('cancel', e => { e.preventDefault(); shut(); });
+    box.addEventListener('close', () => { box.classList.remove('on'); hold(false); });
+  }
+  const hold = v => { if (typeof Clips === 'object') Clips.hold(v); };      // the clips behind the panel wait, so it opens smoothly
+  function open() { if (!box) build(); clearTimeout(closing); if (!box.open) { hold(true); box.showModal(); box.querySelector('.hx').focus({ preventScroll: true }); } void box.offsetWidth; box.classList.add('on'); }
+  function shut() { box.classList.remove('on'); clearTimeout(closing); closing = setTimeout(() => box.close(), 300); }
+  const flip = () => box && box.classList.contains('on') ? shut() : open();
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && box && box.open) { e.preventDefault(); e.stopPropagation(); return shut(); }      // Esc closes this panel only
+    if ((e.key !== '`' && e.code !== 'Backquote') || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    e.preventDefault(); flip();
+  }, true);
+  document.querySelector('.hol-btn').addEventListener('click', e => { e.stopPropagation(); flip(); });
+  if (shown) {
+    const bar = document.createElement('div'); bar.className = 'hol-bar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${shown === 'off' ? 'No theme' : NAME[shown]}</span><button type="button" data-b="all">All themes</button><button type="button" data-b="back">Back to today</button>`;
+    bar.addEventListener('click', e => { e.stopPropagation(); const b = e.target.dataset.b; if (b === 'all') open(); if (b === 'back') go(''); });
+    document.body.append(bar);
+  }
 })();
 </script>
 </body>
