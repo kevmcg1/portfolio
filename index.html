@@ -986,6 +986,14 @@
 #info .dv .ic::after{content:"";position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2.5px var(--surface,#111114)}
 #info .dv span{font:600 13px/1.35 Inter,sans-serif;white-space:nowrap}
 #info .dv small{grid-column:1/-1;font:400 11.5px/1.35 Inter,sans-serif;color:var(--muted);white-space:nowrap}
+/* the message that leads to the newer project */
+#info .nw{position:relative;display:grid;grid-template-columns:84px 1fr 16px;align-items:center;gap:14px;flex:none;padding:11px 14px 11px 11px;border:1.5px solid var(--accent);border-radius:10px;color:var(--text);text-decoration:none;transition:border-color .25s ease,transform .25s cubic-bezier(.22,.8,.25,1)}
+#info .nw img{display:block;width:84px;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--border);border-radius:5px}
+#info .nw small{display:block;font:400 12px/1.35 Inter,sans-serif;color:var(--muted)}#info .nw b{display:block;margin-top:2px;font:700 15px/1.3 Inter,sans-serif}
+#info .nw svg{width:16px;height:18px;fill:currentColor;transition:transform .25s cubic-bezier(.22,.8,.25,1)}
+#info .nw:active{transform:scale(.98)}#info .nw:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+@media(hover:hover){#info .nw:hover{border-color:var(--text)}#info .nw:hover svg{transform:translateX(4px)}}
+@media(prefers-reduced-motion:reduce){#info .nw,#info .nw svg{transition:none}}
 /* another project: the old words fade away, the new blocks come in one after the other */
 #infoBody>*{animation:ifIn .4s cubic-bezier(.22,.8,.25,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
 #infoBody{transition:opacity .15s ease}#infoBody.sw{opacity:0}
@@ -1233,6 +1241,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       cat: 'web_apps',
       status: 'retired',
       url: 'https://kevmcg1.github.io/dial-caliper/',
+      newer: 'PROJ-008',      // its details lead to this project
       previewVideo: '/previews/dial-caliper-preview.mp4',
       desc: 'Dial caliper simulator to help those new in machining with an interactive assistant.',
       updated: 'Apr 2026',
@@ -1246,6 +1255,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
       cat: 'web_apps',
       status: 'retired',
       url: 'https://kevmcg1.github.io/micrometer/',
+      newer: 'PROJ-008',      // its details lead to this project
       previewVideo: '/previews/micrometer-preview.mp4',
       desc: 'Micrometer simulator to help those new in machining with an interactive assistant.',
       updated: 'Apr 2026',
@@ -2132,10 +2142,11 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
     };
     const fill = card => {
       const p = DATA.find(d => d.id === card.dataset.id);
-      const step = STEP[p.status] || 1;
+      const step = STEP[p.status] || 1, newer = p.newer && DATA.find(d => d.id === p.newer);
       const dev = (k, ok) => `<li class="${ok ? 'ok' : 'no'}" style="--dc:${ok ? STATUS_COLOR.complete : STATUS_COLOR.wip}"><small>${ok ? 'Made for' : 'Not intended for, yet'}</small><i class="ic">${ICON[k]}</i><span>${k}</span></li>`;
       body.innerHTML = `
         <div class="ih"><small>${CAT_LABEL[p.cat]}<i></i>${p.id}</small><h2>${p.name}</h2><p>${p.desc}</p></div>
+        ${newer ? `<a class="nw" href="${newer.url}" target="_blank" rel="noopener"><img src="${Clips.still(newer)}" alt=""><span><small>There is a newer one</small><b>Use ${newer.name}</b></span><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M438.600 278.600c12.500-12.500 12.500-32.800 0-45.300l-160-160c-12.500-12.500-32.800-12.500-45.300 0s-12.500 32.800 0 45.300L338.800 224 32 224c-17.700 0-32 14.300-32 32s14.300 32 32 32l306.700 0L233.400 393.400c-12.500 12.500-12.500 32.800 0 45.300s32.800 12.500 45.300 0l160-160z"/></svg></a>` : ''}
         ${p.previewVideo ? `<div class="ivw"><video class="iv" poster="${Clips.still(p)}" autoplay muted loop playsinline disablepictureinpicture></video><button type="button" class="ivb"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z"/></svg>Full screen</button></div>` : ''}
         <section class="sg" style="--sc:${STATUS_COLOR[p.status] || '#8a8a9a'}"><div class="sh"><b><i class="dot"></i>${STATUS_LABEL[p.status]}</b><span>Updated ${p.updated}</span></div><ol aria-label="How far the project is">${['Development', 'Alpha', 'Stable'].map((t, i) => `<li style="--n:${i}" class="${i < step ? 'on' : ''}${i === step - 1 && p.status !== 'retired' ? ' now' : ''}">${t}</li>`).join('')}</ol></section>
         <ul class="dv" aria-label="Works on">${dev('Computer', p.laptopCompat)}${dev('Phone', p.mobileCompat)}</ul>
